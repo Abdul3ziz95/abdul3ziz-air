@@ -6,7 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
+import android.provider.Settings as SystemSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -221,12 +221,12 @@ fun Privacy() {
     Text(stringResource(R.string.privacy_body), style = MaterialTheme.typography.bodyMedium)
     PermRow(stringResource(R.string.camera_perm), stringResource(R.string.camera_why), cam) { camL.launch(Manifest.permission.CAMERA) }
     PermRow(stringResource(R.string.notif_perm), stringResource(R.string.notif_why), notif) { if (Build.VERSION.SDK_INT >= 33) notifL.launch(Manifest.permission.POST_NOTIFICATIONS) else notif = true }
-    PermRow(stringResource(R.string.a11y_perm), stringResource(R.string.a11y_why), a11y) { restricted = true; runCatching { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }
-    PermRow(stringResource(R.string.battery_perm), stringResource(R.string.battery_why), bat) { runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) } }
+    PermRow(stringResource(R.string.a11y_perm), stringResource(R.string.a11y_why), a11y) { restricted = true; runCatching { ctx.startActivity(Intent(SystemSettings.ACTION_ACCESSIBILITY_SETTINGS)) } }
+    PermRow(stringResource(R.string.battery_perm), stringResource(R.string.battery_why), bat) { runCatching { ctx.startActivity(Intent(SystemSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) } }
     Text(stringResource(R.string.privacy_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
   }
   if (restricted) AlertDialog(onDismissRequest = { restricted = false },
-    confirmButton = { TextButton(onClick = { restricted = false; runCatching { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text(stringResource(R.string.open_settings)) } },
+    confirmButton = { TextButton(onClick = { restricted = false; runCatching { ctx.startActivity(Intent(SystemSettings.ACTION_ACCESSIBILITY_SETTINGS)) } }) { Text(stringResource(R.string.open_settings)) } },
     dismissButton = { TextButton(onClick = { restricted = false }) { Text(stringResource(R.string.cancel)) } },
     title = { Text(stringResource(R.string.restricted_title)) },
     text = { Text(stringResource(R.string.restricted_body)) })

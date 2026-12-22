@@ -78,7 +78,7 @@ class CamController(private val ctx: Context) : LifecycleOwner {
       p.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, *cases.toTypedArray())
     } catch (e: Exception) { onError?.invoke(e.message ?: "bind") }
   }
-  fun setPreview(sp: PreviewView.SurfaceProvider?) { preview?.setSurfaceProvider(sp) }
+  fun setPreview(sp: Preview.SurfaceProvider?) { preview?.setSurfaceProvider(sp) }
   fun stop() {
     runCatching { provider?.unbindAll() }
     runCatching { reg.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY) }

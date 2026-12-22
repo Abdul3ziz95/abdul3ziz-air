@@ -1,6 +1,6 @@
 package com.abdul3ziz.aircontrol.core
 
-import androidx.camera.view.PreviewView
+import androidx.camera.core.Preview
 import com.abdul3ziz.aircontrol.gestures.HandFrame
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -24,6 +24,6 @@ object Bus {
   val cursor = MutableStateFlow<Triple<Float, Float, Boolean>?>(null)
   val clickFlash = MutableStateFlow(0L)
   val frame = MutableStateFlow<HandFrame?>(null)
-  val previewProvider = MutableStateFlow<PreviewView.SurfaceProvider?>(null)
+  val previewProvider = MutableStateFlow<Preview.SurfaceProvider?>(null)
   fun togglePause() { paused.value = !paused.value }
 }

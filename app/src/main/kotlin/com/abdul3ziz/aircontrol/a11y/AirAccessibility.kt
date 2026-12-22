@@ -63,7 +63,7 @@ class AirAccessibility : AccessibilityService() {
     scope.launch { Bus.lastGesture.collect { bubble?.setGesture(it) } }
     scope.launch { Bus.holdProgress.collect { bubble?.setProgress(it) } }
     scope.launch {
-      combine(Bus.running, Bus.paused, Bus.hand, Bus.camState) { r, p, h, cs -> arrayOf(r, p, h, cs) }.collect {
+      combine(Bus.running, Bus.paused, Bus.hand, Bus.camState) { r, p, h, cs -> arrayOf<Any>(r, p, h, cs) }.collect {
         bubble?.setState(it[0] as Boolean, it[1] as Boolean, it[2] as Boolean, it[3] as String)
       }
     }

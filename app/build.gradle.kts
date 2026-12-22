@@ -37,6 +37,7 @@ android {
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17); freeCompilerArgs.add("-opt-in=androidx.compose.material3.ExperimentalMaterial3Api") } }
 dependencies {
+  implementation("com.google.guava:guava:33.4.0-android")
   implementation(project(":gestures"))
   implementation(platform("androidx.compose:compose-bom:2025.05.00"))
   implementation("androidx.compose.ui:ui")

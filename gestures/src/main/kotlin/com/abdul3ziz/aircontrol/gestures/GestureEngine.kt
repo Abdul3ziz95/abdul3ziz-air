@@ -4,7 +4,7 @@ import kotlin.math.abs
 
 class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private val traj = ArrayDeque<Triple<Long, Float, Float>>()
-  private var lastSeen = -1L; private var lastHandT = -1L; private var lastFire = -1L
+  private var lastSeen = -1L; private var lastHandT = -1L; private var lastFire = Long.MIN_VALUE / 2
   private var lastSwipe: Dir? = null; private var lastSwipeT = -1L
   private var heldPose: Pose? = null; private var heldSince = 0L; private var latched = false
   private var pinched = false
