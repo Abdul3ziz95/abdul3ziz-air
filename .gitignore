@@ -9,3 +9,5 @@ captures/
 *.keystore
 *.jks
 app/src/main/assets/hand_landmarker.task
+__pycache__/
+*.pyc
