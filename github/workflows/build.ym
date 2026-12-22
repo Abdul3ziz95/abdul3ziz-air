@@ -1,0 +1,71 @@
+name: Build APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project (first run only)
+        run: |
+          if [ ! -f bootstrap.py ] || [ ! -f core_files.py ] || [ ! -f air_files.py ]; then
+            echo "Waiting for bootstrap.py, core_files.py, air_files.py to be uploaded."
+            exit 0
+          fi
+          if [ ! -f .materialized ]; then
+            python3 bootstrap.py
+            touch .materialized
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Materialize project from bootstrap"
+            git push
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: Download MediaPipe hand model (verified)
+        run: |
+          if [ ! -d app ]; then echo "Project not generated yet"; exit 0; fi
+          mkdir -p app/src/main/assets
+          curl -fsSL -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+          echo "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1  app/src/main/assets/hand_landmarker.task" | sha256sum -c -
+      - name: Gesture engine unit tests
+        run: |
+          if [ -d app ]; then gradle :gestures:test --no-daemon; fi
+      - name: Build debug APK
+        run: |
+          if [ -d app ]; then gradle :app:assembleDebug --no-daemon; fi
+      - name: Build signed release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -d app ] && [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
+            export KEYSTORE_PATH=/tmp/release.keystore
+            gradle :app:assembleRelease --no-daemon
+          else
+            echo "Release skipped (no signing secrets yet). Run 'Generate Release Key' once."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
+        with:
+          name: Abdul3ziz-AirControl-debug
+          path: app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('app/build/outputs/apk/release/*.apk') != '' }}
+        with:
+          name: Abdul3ziz-AirControl-release
+          path: app/build/outputs/apk/release/*.apk
