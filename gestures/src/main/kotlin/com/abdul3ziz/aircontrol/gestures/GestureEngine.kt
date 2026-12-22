@@ -1,0 +1,73 @@
+package com.abdul3ziz.aircontrol.gestures
+
+import kotlin.math.abs
+
+class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
+  private val traj = ArrayDeque<Triple<Long, Float, Float>>()
+  private var lastSeen = -1L; private var lastHandT = -1L; private var lastFire = -1L
+  private var lastSwipe: Dir? = null; private var lastSwipeT = -1L
+  private var heldPose: Pose? = null; private var heldSince = 0L; private var latched = false
+  private var pinched = false
+  private val ptr = PointerEngine(cfg)
+  var lastPose: Pose? = null; private set
+  var fpsNow = cfg.activeFps; private set
+  var holdProgress = 0f; private set
+  fun update(t: Long, f: HandFrame?): List<Ev> {
+    val out = mutableListOf<Ev>()
+    if (f == null || HandMath.size(f) !in cfg.handMin..cfg.handMax) {
+      if (lastSeen >= 0 && t - lastSeen > cfg.lostToleranceMs) { softReset(); out.add(Ev.Lost) }
+      fpsNow = if (lastHandT >= 0 && t - lastHandT >= cfg.idleAfterMs) cfg.idleFps else cfg.activeFps
+      holdProgress = 0f
+      return out
+    }
+    fpsNow = cfg.activeFps; lastSeen = t; lastHandT = t
+    val pose = HandMath.pose(f, cfg.pinchClose, cfg.pinchOpen, pinched)
+    lastPose = pose; pinched = pose == Pose.PINCH
+    val (px, py) = HandMath.palm(f)
+    traj.addLast(Triple(t, px, py))
+    while (traj.isNotEmpty() && t - traj.first().first > cfg.swipeMaxMs) traj.removeFirst()
+    when (pose) {
+      Pose.INDEX -> { out.addAll(ptr.move(t, f.lm[8].x, f.lm[8].y)); traj.clear(); unlatch() }
+      Pose.TWO -> { out.addAll(ptr.scroll(t, py)); traj.clear(); unlatch() }
+      Pose.PINCH -> { out.addAll(ptr.pinch(t)); traj.clear(); unlatch() }
+      else -> {
+        ptr.release()
+        val vel = velocity(t)
+        if (pose == Pose.PALM || pose == Pose.FIST || pose == Pose.THUMB_UP || pose == Pose.THUMB_DOWN) {
+          if (heldPose != pose) { heldPose = pose; heldSince = t; latched = false }
+          holdProgress = ((t - heldSince).toFloat() / cfg.holdMs).coerceIn(0f, 1f)
+          if (!latched && t - heldSince >= cfg.holdMs && vel <= cfg.holdMaxVel && t - lastFire >= cfg.cooldownMs) {
+            out.add(Ev.Hold(pose)); latched = true; lastFire = t
+          }
+        } else { heldPose = null; latched = false; holdProgress = 0f }
+        if (traj.size >= 3) {
+          val (t0, x0, y0) = traj.first()
+          val dx = px - x0; val dy = py - y0; val dt = (t - t0) / 1000f
+          if (dt > 0.05f) {
+            val ax = abs(dx); val ay = abs(dy); var d: Dir? = null
+            if (ax >= cfg.swipeMinDist && ax >= ay * cfg.axisDom && ax / dt >= cfg.swipeMinVel) d = if (dx > 0) Dir.RIGHT else Dir.LEFT
+            else if (ay >= cfg.swipeMinDist && ay >= ax * cfg.axisDom && ay / dt >= cfg.swipeMinVel) d = if (dy > 0) Dir.DOWN else Dir.UP
+            if (d != null && t - lastFire >= cfg.cooldownMs && !suppressed(d, t)) {
+              out.add(Ev.Swipe(d)); lastFire = t; lastSwipe = d; lastSwipeT = t; traj.clear()
+            }
+          }
+        }
+      }
+    }
+    return out
+  }
+  private fun velocity(t: Long): Float {
+    if (traj.size < 2) return 0f
+    val (t0, x0, y0) = traj.first(); val (t1, x1, y1) = traj.last()
+    val dt = (t1 - t0) / 1000f; if (dt <= 0f) return 0f
+    return HandMath.dist(Lm(x0, y0), Lm(x1, y1)) / dt
+  }
+  private fun suppressed(d: Dir, t: Long): Boolean {
+    val l = lastSwipe ?: return false
+    if (t - lastSwipeT > cfg.oppSuppressMs) return false
+    return (l == Dir.LEFT && d == Dir.RIGHT) || (l == Dir.RIGHT && d == Dir.LEFT) ||
+      (l == Dir.UP && d == Dir.DOWN) || (l == Dir.DOWN && d == Dir.UP)
+  }
+  private fun unlatch() { heldPose = null; latched = false; holdProgress = 0f }
+  private fun softReset() { traj.clear(); heldPose = null; latched = false; pinched = false; ptr.reset(); lastSeen = -1; lastPose = null }
+}

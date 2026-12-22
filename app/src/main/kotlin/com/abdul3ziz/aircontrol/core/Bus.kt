@@ -1,0 +1,29 @@
+package com.abdul3ziz.aircontrol.core
+
+import androidx.camera.view.PreviewView
+import com.abdul3ziz.aircontrol.gestures.HandFrame
+import kotlinx.coroutines.flow.MutableStateFlow
+
+object Bus {
+  val running = MutableStateFlow(false)
+  val paused = MutableStateFlow(false)
+  val camState = MutableStateFlow("off")
+  val hand = MutableStateFlow(false)
+  val lastGesture = MutableStateFlow("")
+  val lastAction = MutableStateFlow("")
+  val fps = MutableStateFlow(0)
+  val pose = MutableStateFlow("")
+  val pinch = MutableStateFlow(0f)
+  val handSize = MutableStateFlow(0f)
+  val holdProgress = MutableStateFlow(0f)
+  val activePkg = MutableStateFlow("")
+  val activeProfile = MutableStateFlow("")
+  val a11y = MutableStateFlow(false)
+  val debugOpen = MutableStateFlow(false)
+  val bubbleHidden = MutableStateFlow(false)
+  val cursor = MutableStateFlow<Triple<Float, Float, Boolean>?>(null)
+  val clickFlash = MutableStateFlow(0L)
+  val frame = MutableStateFlow<HandFrame?>(null)
+  val previewProvider = MutableStateFlow<PreviewView.SurfaceProvider?>(null)
+  fun togglePause() { paused.value = !paused.value }
+}

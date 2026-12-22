@@ -1,0 +1,121 @@
+package com.abdul3ziz.aircontrol.camera
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Matrix
+import android.hardware.camera2.CaptureRequest
+import android.os.SystemClock
+import android.util.Size
+import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.core.UseCase
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import java.util.concurrent.Executors
+
+class CamController(private val ctx: Context) : LifecycleOwner {
+  private val reg = LifecycleRegistry(this)
+  override val lifecycle: Lifecycle get() = reg
+  private val main = androidx.core.content.ContextCompat.getMainExecutor(ctx)
+  private val exec = Executors.newSingleThreadExecutor()
+  private var provider: ProcessCameraProvider? = null
+  private var analysis: ImageAnalysis? = null
+  private var preview: Preview? = null
+  var onFrame: ((Bitmap, Long) -> Unit)? = null
+  var onError: ((String) -> Unit)? = null
+  var minGapMs = 33L
+  private var lastT = 0L
+  private var buf: Bitmap? = null
+  private var rotBuf: Bitmap? = null
+  private val mat = Matrix()
+  fun start(w: Int, h: Int, lowLight: Boolean, withPreview: Boolean) {
+    reg.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+    reg.handleLifecycleEvent(Lifecycle.Event.ON_START)
+    reg.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+    val fut = ProcessCameraProvider.getInstance(ctx)
+    fut.addListener({
+      try { provider = fut.get(); bind(w, h, lowLight, withPreview) }
+      catch (e: Exception) { onError?.invoke(e.message ?: "camera init") }
+    }, main)
+  }
+  @SuppressLint("UnsafeOptInUsageError")
+  @OptIn(ExperimentalCamera2Interop::class)
+  private fun bind(w: Int, h: Int, lowLight: Boolean, withPreview: Boolean) {
+    val p = provider ?: return
+    p.unbindAll()
+    val sel = ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(Size(w, h), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build()
+    val b = ImageAnalysis.Builder().setResolutionSelector(sel)
+      .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+      .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+    if (lowLight) runCatching { Camera2Interop.Extender(b).setCaptureRequestOption(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, 2) }
+    val ia = b.build()
+    ia.setAnalyzer(exec) { img ->
+      try {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastT >= minGapMs) {
+          lastT = now
+          val bmp = toBitmap(img)
+          val rot = img.imageInfo.rotationDegrees
+          val out = if (rot != 0) rotate(bmp, rot) else bmp
+          onFrame?.invoke(out, img.imageInfo.timestamp / 1000000L)
+        }
+      } catch (_: Exception) {} finally { img.close() }
+    }
+    analysis = ia
+    preview = if (withPreview) Preview.Builder().build() else null
+    try {
+      val cases = mutableListOf<UseCase>(ia)
+      preview?.let { cases.add(it) }
+      p.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, *cases.toTypedArray())
+    } catch (e: Exception) { onError?.invoke(e.message ?: "bind") }
+  }
+  fun setPreview(sp: PreviewView.SurfaceProvider?) { preview?.setSurfaceProvider(sp) }
+  fun stop() {
+    runCatching { provider?.unbindAll() }
+    runCatching { reg.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY) }
+    runCatching { exec.shutdown() }
+    analysis = null; preview = null; provider = null
+    buf?.recycle(); buf = null; rotBuf?.recycle(); rotBuf = null
+  }
+  private fun toBitmap(img: ImageProxy): Bitmap {
+    val w = img.width; val h = img.height
+    var bmp = buf
+    if (bmp == null || bmp.width != w || bmp.height != h) { bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); buf = bmp }
+    val plane = img.planes[0]
+    val buffer = plane.buffer
+    buffer.rewind()
+    val rowStride = plane.rowStride
+    if (rowStride == w * 4) { bmp.copyPixelsFromBuffer(buffer) }
+    else {
+      val all = ByteArray(w * 4 * h)
+      for (y in 0 until h) { buffer.position(y * rowStride); buffer.get(all, y * w * 4, w * 4) }
+      bmp.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(all))
+    }
+    return bmp
+  }
+  private fun rotate(src: Bitmap, deg: Int): Bitmap {
+    mat.reset(); mat.postRotate(deg.toFloat())
+    val w = if (deg == 90 || deg == 270) src.height else src.width
+    val h = if (deg == 90 || deg == 270) src.width else src.height
+    var dst = rotBuf
+    if (dst == null || dst.width != w || dst.height != h) { dst = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); rotBuf = dst }
+    when (deg) {
+      90 -> mat.postTranslate(src.height.toFloat(), 0f)
+      180 -> mat.postTranslate(src.width.toFloat(), src.height.toFloat())
+      270 -> mat.postTranslate(0f, src.width.toFloat())
+    }
+    val c = android.graphics.Canvas(dst)
+    c.drawColor(android.graphics.Color.BLACK)
+    c.drawBitmap(src, mat, null)
+    return dst
+  }
+}

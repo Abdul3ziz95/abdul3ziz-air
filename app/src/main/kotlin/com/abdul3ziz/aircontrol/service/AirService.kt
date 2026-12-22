@@ -1,0 +1,255 @@
+package com.abdul3ziz.aircontrol.service
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import com.abdul3ziz.aircontrol.App
+import com.abdul3ziz.aircontrol.MainActivity
+import com.abdul3ziz.aircontrol.R
+import com.abdul3ziz.aircontrol.a11y.AirAccessibility
+import com.abdul3ziz.aircontrol.camera.CamController
+import com.abdul3ziz.aircontrol.camera.HandEngine
+import com.abdul3ziz.aircontrol.core.Bus
+import com.abdul3ziz.aircontrol.core.Loc
+import com.abdul3ziz.aircontrol.data.ActionId
+import com.abdul3ziz.aircontrol.data.Defaults
+import com.abdul3ziz.aircontrol.data.EventLog
+import com.abdul3ziz.aircontrol.data.GestureId
+import com.abdul3ziz.aircontrol.data.Profile
+import com.abdul3ziz.aircontrol.data.Recorder
+import com.abdul3ziz.aircontrol.data.Settings
+import com.abdul3ziz.aircontrol.gestures.Dir
+import com.abdul3ziz.aircontrol.gestures.Ev
+import com.abdul3ziz.aircontrol.gestures.GestureConfig
+import com.abdul3ziz.aircontrol.gestures.GestureEngine
+import com.abdul3ziz.aircontrol.gestures.HandFrame
+import com.abdul3ziz.aircontrol.gestures.HandMath
+import com.abdul3ziz.aircontrol.gestures.Pose
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+class AirService : Service() {
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+  private var jobs = listOf<Job>()
+  private val handler = Handler(Looper.getMainLooper())
+  private var cam: CamController? = null
+  private var hand: HandEngine? = null
+  private var engine: GestureEngine? = null
+  private var cfgNow = Settings()
+  private var profiles = listOf<Profile>()
+  private var cameraOn = false
+  private var screenOn = true
+  private var camKey = ""
+  private var lctx: Context = this
+  private var fpsCount = 0
+  private var fpsT = 0L
+  private var lastNotif = ""
+  override fun onBind(intent: Intent?): IBinder? = null
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    when (intent?.action) {
+      "STOP" -> { stopAll(); return START_NOT_STICKY }
+      "PAUSE" -> { Bus.togglePause(); updateNotif(); return START_NOT_STICKY }
+      "BUBBLE" -> { Bus.bubbleHidden.value = !Bus.bubbleHidden.value; return START_NOT_STICKY }
+      else -> if (!Bus.running.value) startAll()
+    }
+    return START_NOT_STICKY
+  }
+  private fun startAll() {
+    Bus.running.value = true; Bus.paused.value = false
+    lctx = Loc.wrap(this, cfgNow.lang)
+    val ch = NotificationChannel("air", lctx.getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW)
+    (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(ch)
+    try {
+      ServiceCompat.startForeground(this, 1, buildNotif(), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0)
+    } catch (e: Exception) { Bus.running.value = false; stopSelf(); return }
+    val f = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) }
+    registerReceiver(screenRx, f)
+    jobs = listOf(
+      scope.launch { App.store.settings.collect { onSettings(it) } },
+      scope.launch { App.store.profiles.collect { profiles = it; maybeCamera() } },
+      scope.launch { Bus.paused.collect { maybeCamera(); updateNotif() } },
+      scope.launch { Bus.activePkg.collect { maybeCamera(); updateNotif() } },
+      scope.launch { Bus.debugOpen.collect { maybeCamera() } },
+      scope.launch { Bus.previewProvider.collect { cam?.setPreview(it) } }
+    )
+    maybeCamera()
+  }
+  private fun onSettings(s: Settings) {
+    val prev = cfgNow; cfgNow = s
+    lctx = Loc.wrap(this, s.lang)
+    engine = GestureEngine(cfgFrom(s))
+    if (cameraOn && camKey(s) != camKey) { stopCamera(); startCamera() }
+    if (prev.lang != s.lang) updateNotif()
+    maybeCamera()
+  }
+  private fun cfgFrom(s: Settings) = GestureConfig(
+    swipeMinDist = s.swipeDist, swipeMinVel = s.swipeVel, holdMs = s.holdMs.toLong(), cooldownMs = s.cooldownMs.toLong(),
+    pinchClose = s.pinchClose, activeFps = s.activeFps, idleFps = s.idleFps, handMin = s.handMin, handMax = s.handMax,
+    scrollStep = s.scrollStep, deadZone = s.deadZone, cursorMc = s.cursorMc)
+  private fun camKey(s: Settings) = "${s.resW}x${s.resH}|${s.lowLight}|${s.gpu}|${s.mirror}|${s.sensitivity}|${Bus.debugOpen.value}"
+  private fun activeProfile(): Profile? {
+    val pkg = Bus.activePkg.value
+    val p = profiles.firstOrNull { it.enabled && it.packages.contains(pkg) }
+    Bus.activeProfile.value = p?.name ?: ""
+    return p ?: if (!cfgNow.onlySelected) profiles.firstOrNull { it.id == "general" } else null
+  }
+  private fun maybeCamera() {
+    val want = Bus.running.value && !Bus.paused.value && screenOn && (Bus.debugOpen.value || activeProfile() != null)
+    val key = camKey(cfgNow)
+    if (want && !cameraOn) startCamera()
+    else if (!want && cameraOn) stopCamera()
+    else if (want && cameraOn && key != camKey) { stopCamera(); startCamera() }
+    Bus.camState.value = when { !Bus.running.value -> "off"; cameraOn -> "active"; else -> "idle" }
+    updateNotif()
+  }
+  private fun startCamera() {
+    val s = cfgNow
+    engine = GestureEngine(cfgFrom(s))
+    hand = HandEngine(this, s.gpu, s.sensitivity, s.mirror) { f -> handler.post { process(f) } }
+    cam = CamController(this).apply {
+      onFrame = { bmp, ts -> hand?.send(bmp, ts); tickFps() }
+      onError = { msg -> Bus.camState.value = "error"; Bus.lastAction.value = msg; handler.postDelayed({ if (cameraOn && Bus.camState.value == "error") { stopCamera(); startCamera() } }, 4000) }
+      minGapMs = 1000L / s.activeFps
+      start(s.resW, s.resH, s.lowLight, Bus.debugOpen.value)
+    }
+    cam?.setPreview(Bus.previewProvider.value)
+    cameraOn = true; camKey = camKey(s)
+  }
+  private fun stopCamera() {
+    cam?.stop(); hand?.close(); cam = null; hand = null; cameraOn = false
+    Bus.hand.value = false; Bus.frame.value = null; Bus.cursor.value = null; Bus.fps.value = 0
+  }
+  private fun tickFps() {
+    fpsCount++
+    val now = SystemClock.uptimeMillis()
+    if (fpsT == 0L) fpsT = now
+    if (now - fpsT >= 1000) { Bus.fps.value = fpsCount; fpsCount = 0; fpsT = now }
+  }
+  private fun process(f: HandFrame?) {
+    val s = cfgNow
+    var ff = f
+    if (ff != null && s.hand != "any") {
+      if (s.hand == "right" && !ff.right) ff = null
+      if (s.hand == "left" && ff.right) ff = null
+    }
+    val t = SystemClock.uptimeMillis()
+    val evs = engine?.update(t, ff) ?: emptyList()
+    Bus.hand.value = ff != null
+    Bus.frame.value = ff
+    Bus.pose.value = engine?.lastPose?.name ?: ""
+    Bus.holdProgress.value = engine?.holdProgress ?: 0f
+    if (ff != null) {
+      Bus.pinch.value = HandMath.pinchDist(ff); Bus.handSize.value = HandMath.size(ff)
+      if (Recorder.recording.value) Recorder.write(ff)
+    }
+    cam?.minGapMs = 1000L / (engine?.fpsNow ?: s.activeFps)
+    for (ev in evs) dispatch(ev)
+  }
+  private fun act(prof: Profile, g: GestureId): ActionId =
+    runCatching { ActionId.valueOf(prof.map[g.name] ?: Defaults.map[g.name] ?: "NONE") }.getOrDefault(ActionId.NONE)
+  private fun dispatch(ev: Ev) {
+    val prof = activeProfile() ?: return
+    when (ev) {
+      is Ev.Swipe -> {
+        val g = when (ev.d) { Dir.UP -> GestureId.SWIPE_UP; Dir.DOWN -> GestureId.SWIPE_DOWN; Dir.LEFT -> GestureId.SWIPE_LEFT; Dir.RIGHT -> GestureId.SWIPE_RIGHT }
+        runAct(act(prof, g), g, prof)
+      }
+      is Ev.Hold -> {
+        val g = when (ev.p) { Pose.PALM -> GestureId.PALM; Pose.FIST -> GestureId.FIST; Pose.THUMB_UP -> GestureId.THUMB_UP; Pose.THUMB_DOWN -> GestureId.THUMB_DOWN; else -> return }
+        runAct(act(prof, g), g, prof)
+      }
+      is Ev.Pointer -> if (act(prof, GestureId.INDEX) == ActionId.CURSOR) Bus.cursor.value = Triple(ev.x, ev.y, true)
+      is Ev.Click -> if (act(prof, GestureId.PINCH) == ActionId.CLICK) {
+        Exec.tap(ev.x, ev.y); Bus.clickFlash.value = SystemClock.uptimeMillis(); log(GestureId.PINCH, ActionId.CLICK)
+      }
+      is Ev.Scroll -> if (act(prof, GestureId.TWO) == ActionId.SCROLL) { Exec.scroll(ev.dy); log(GestureId.TWO, ActionId.SCROLL) }
+      Ev.Lost -> Bus.cursor.value = null
+    }
+  }
+  private fun runAct(a: ActionId, g: GestureId, prof: Profile) {
+    when (a) {
+      ActionId.NEXT_VIDEO -> Exec.swipe(Dir.UP)
+      ActionId.PREV_VIDEO -> Exec.swipe(Dir.DOWN)
+      ActionId.SWIPE_LEFT -> Exec.swipe(Dir.LEFT)
+      ActionId.SWIPE_RIGHT -> Exec.swipe(Dir.RIGHT)
+      ActionId.PAUSE -> Exec.media(false, prof.mediaTapFallback)
+      ActionId.PLAY -> Exec.media(true, prof.mediaTapFallback)
+      ActionId.TOGGLE_PLAY -> Exec.media(null, prof.mediaTapFallback)
+      ActionId.VOL_UP -> Exec.volume(true)
+      ActionId.VOL_DOWN -> Exec.volume(false)
+      ActionId.BACK, ActionId.HOME, ActionId.RECENTS, ActionId.NOTIFS, ActionId.SCREENSHOT -> Exec.global(a)
+      ActionId.TAP_CENTER -> Exec.tapCenter()
+      else -> {}
+    }
+    if (a != ActionId.NONE) {
+      log(g, a); Bus.lastGesture.value = g.name; Bus.lastAction.value = a.name
+      if (cfgNow.haptics) AirAccessibility.instance?.haptic()
+    }
+  }
+  private fun log(g: GestureId, a: ActionId) { EventLog.add(g.name, a.name, Bus.activePkg.value) }
+  private val screenRx = object : BroadcastReceiver() {
+    override fun onReceive(context: Context?, intent: Intent?) {
+      when (intent?.action) {
+        Intent.ACTION_SCREEN_OFF -> { screenOn = false; if (cameraOn) stopCamera(); updateNotif() }
+        Intent.ACTION_USER_PRESENT -> { screenOn = true; maybeCamera() }
+      }
+    }
+  }
+  private fun notifText(): String {
+    val s = when { !Bus.running.value -> R.string.notif_stopped; Bus.paused.value -> R.string.notif_paused; Bus.camState.value == "error" -> R.string.notif_error; cameraOn -> R.string.notif_active; else -> R.string.notif_idle }
+    val prof = Bus.activeProfile.value
+    return lctx.getString(s) + if (prof.isNotEmpty()) " · " + prof else ""
+  }
+  private fun buildNotif(): android.app.Notification {
+    val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    fun act(code: Int, action: String, title: String, icon: Int) =
+      NotificationCompat.Action(icon, title, PendingIntent.getService(this, code, Intent(this, AirService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+    return NotificationCompat.Builder(this, "air")
+      .setSmallIcon(R.drawable.ic_stat)
+      .setContentTitle(lctx.getString(R.string.app_name))
+      .setContentText(notifText())
+      .setContentIntent(pi)
+      .setOngoing(true)
+      .setOnlyAlertOnce(true)
+      .addAction(act(1, "STOP", lctx.getString(R.string.stop), android.R.drawable.ic_menu_close_clear_cancel))
+      .addAction(act(2, "PAUSE", lctx.getString(if (Bus.paused.value) R.string.resume else R.string.pause), android.R.drawable.ic_media_pause))
+      .addAction(act(3, "BUBBLE", lctx.getString(R.string.bubble_toggle), android.R.drawable.ic_menu_view))
+      .build()
+  }
+  private fun updateNotif() {
+    if (!Bus.running.value) return
+    val txt = notifText()
+    if (txt == lastNotif) return
+    lastNotif = txt
+    runCatching { NotificationManagerCompat.from(this).notify(1, buildNotif()) }
+  }
+  private fun stopAll() {
+    jobs.forEach { it.cancel() }; jobs = listOf()
+    handler.removeCallbacksAndMessages(null)
+    stopCamera()
+    runCatching { unregisterReceiver(screenRx) }
+    Recorder.stop()
+    ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+    Bus.running.value = false; Bus.paused.value = false; Bus.camState.value = "off"; Bus.cursor.value = null
+    lastNotif = ""
+    stopSelf()
+  }
+  override fun onDestroy() { if (Bus.running.value) stopAll(); super.onDestroy() }
+}
