@@ -1,0 +1,29 @@
+name: Generate Release Key (run once)
+on: workflow_dispatch
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate keystore
+        run: |
+          KP=$(openssl rand -hex 16)
+          keytool -genkeypair -v -keystore aircontrol.keystore -alias aircontrol -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KP" -keypass "$KP" -dname "CN=Abdul3ziz Air Control, O=Abdul3ziz, C=SA"
+          mkdir out
+          cp aircontrol.keystore out/
+          B64=$(base64 -w0 aircontrol.keystore)
+          printf 'KEYSTORE_BASE64\n%s\n\nKEYSTORE_PASSWORD\n%s\n\nKEY_ALIAS\naircontrol\n\nKEY_PASSWORD\n%s\n' "$B64" "$KP" "$KP" > out/secrets.txt
+          cat > out/README-AR.txt <<'EOF'
+          مفتاح إصدار Abdul3ziz Air Control
+          1) افتح secrets.txt وانسخ القيم الأربع.
+          2) في مستودعك: Settings > Secrets and variables > Actions > New repository secret
+             أنشئ أربعة أسرار بالأسماء نفسها تماما:
+             KEYSTORE_BASE64 , KEYSTORE_PASSWORD , KEY_ALIAS , KEY_PASSWORD
+          3) احتفظ بنسخة من aircontrol.keystore و secrets.txt في مكان آمن.
+             فقدان المفتاح يعني عدم القدرة على تحديث التطبيق فوق نفسه مستقبلا.
+          4) شغل Build APK من تبويب Actions ليبنى APK موقع.
+          EOF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RELEASE-KEY-BACKUP
+          path: out/
+          retention-days: 90
