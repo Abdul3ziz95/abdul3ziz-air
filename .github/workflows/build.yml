@@ -21,7 +21,7 @@ jobs:
             touch .materialized
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
+            git add -A -- . ":(exclude).github"
             git commit -m "Materialize project from bootstrap"
             git push
           fi
@@ -57,7 +57,7 @@ jobs:
             export KEYSTORE_PATH=/tmp/release.keystore
             gradle :app:assembleRelease --no-daemon
           else
-            echo "Release skipped (no signing secrets yet). Run 'Generate Release Key' once."
+            echo "Release skipped (no signing secrets yet)."
           fi
       - uses: actions/upload-artifact@v4
         if: ${{ hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
