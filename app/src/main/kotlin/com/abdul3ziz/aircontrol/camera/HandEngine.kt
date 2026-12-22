@@ -14,9 +14,10 @@ import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 
 class HandEngine(ctx: Context, gpu: Boolean, sens: Float, private val mirror: Boolean, private val onResult: (HandFrame?) -> Unit) {
   private var lm: HandLandmarker? = null
+  var initError: String? = null; private set
   init {
     lm = try { create(ctx, if (gpu) Delegate.GPU else Delegate.CPU, sens) }
-    catch (e: Exception) { runCatching { create(ctx, Delegate.CPU, sens) }.getOrNull() }
+    catch (e: Exception) { runCatching { create(ctx, Delegate.CPU, sens) }.onFailure { initError = it.message }.getOrNull() }
   }
   private fun create(ctx: Context, del: Delegate, sens: Float): HandLandmarker {
     val bo = BaseOptions.builder().setModelAssetPath("hand_landmarker.task").setDelegate(del).build()

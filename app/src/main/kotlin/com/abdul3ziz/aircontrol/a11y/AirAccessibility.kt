@@ -75,8 +75,14 @@ class AirAccessibility : AccessibilityService() {
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
     if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
       val p = event.packageName?.toString()
-      if (!p.isNullOrEmpty()) Bus.activePkg.value = p
+      if (!p.isNullOrEmpty() && !isTransient(p, event.className?.toString())) Bus.activePkg.value = p
     }
+  }
+  private fun isTransient(pkg: String, cls: String?): Boolean {
+    if (pkg == "com.android.systemui" || pkg == "android") return true
+    if (pkg == packageName) return cls?.endsWith("MainActivity") != true
+    val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+    return imm.enabledInputMethodList.any { it.packageName == pkg }
   }
   override fun onInterrupt() {}
   override fun onUnbind(intent: Intent?): Boolean { cleanup(); return super.onUnbind(intent) }

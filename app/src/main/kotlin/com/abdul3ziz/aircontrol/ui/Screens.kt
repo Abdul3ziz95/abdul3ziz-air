@@ -122,6 +122,8 @@ fun Debug() {
   DisposableEffect(Unit) { Bus.debugOpen.value = true; onDispose { Bus.debugOpen.value = false; Bus.previewProvider.value = null } }
   Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
     Text(stringResource(R.string.debug_title), style = MaterialTheme.typography.titleLarge)
+    val running by Bus.running.collectAsState()
+    if (!running && hasCam(ctx)) Button(onClick = { (ctx as? MainActivity)?.startAir() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.start)) }
     Box(Modifier.fillMaxWidth().height(340.dp).padding(top = 8.dp)) {
       AndroidView(factory = { c -> PreviewView(c).also { Bus.previewProvider.value = it.surfaceProvider } }, modifier = Modifier.fillMaxSize())
       Canvas(Modifier.fillMaxSize()) {

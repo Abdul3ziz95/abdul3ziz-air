@@ -23,8 +23,13 @@ object Exec {
   fun media(play: Boolean?, fallbackTap: Boolean) {
     val a = am()
     val key = when (play) { true -> KeyEvent.KEYCODE_MEDIA_PLAY; false -> KeyEvent.KEYCODE_MEDIA_PAUSE; null -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE }
+    val before = a.isMusicActive
     a.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
     a.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
-    if (fallbackTap) Handler(Looper.getMainLooper()).postDelayed({ if (!a.isMusicActive) tapCenter() }, 250)
+    // Many video apps ignore media keys: tap only if the wanted state was not reached.
+    if (fallbackTap) Handler(Looper.getMainLooper()).postDelayed({
+      val now = a.isMusicActive
+      if (if (play == null) now == before else now != play) tapCenter()
+    }, 600)
   }
 }

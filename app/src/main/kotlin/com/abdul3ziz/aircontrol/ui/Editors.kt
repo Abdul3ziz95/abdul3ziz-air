@@ -177,8 +177,8 @@ fun SettingsScreen(go: (String) -> Unit) {
     SwitchRow(stringResource(R.string.low_light), s.lowLight) { up { x -> x.copy(lowLight = it) } }
     Section(stringResource(R.string.recognition))
     SliderRow(stringResource(R.string.sensitivity), s.sensitivity, 0.3f..0.7f, 7, { "%.1f".format(it) }) { v -> up { x -> x.copy(sensitivity = v) } }
-    SliderRow(stringResource(R.string.swipe_dist), s.swipeDist, 0.15f..0.35f, 19, { "%.2f".format(it) }) { v -> up { x -> x.copy(swipeDist = v) } }
-    SliderRow(stringResource(R.string.swipe_vel), s.swipeVel, 0.5f..1.5f, 19, { "%.1f".format(it) }) { v -> up { x -> x.copy(swipeVel = v) } }
+    SliderRow(stringResource(R.string.swipe_dist), s.swipeDist, 0.10f..0.35f, 24, { "%.2f".format(it) }) { v -> up { x -> x.copy(swipeDist = v) } }
+    SliderRow(stringResource(R.string.swipe_vel), s.swipeVel, 0.3f..1.5f, 23, { "%.1f".format(it) }) { v -> up { x -> x.copy(swipeVel = v) } }
     SliderRow(stringResource(R.string.hold_ms), s.holdMs.toFloat(), 300f..900f, 11, { it.toInt().toString() + "ms" }) { v -> up { x -> x.copy(holdMs = v.toInt()) } }
     SliderRow(stringResource(R.string.cooldown_ms), s.cooldownMs.toFloat(), 300f..1500f, 23, { it.toInt().toString() + "ms" }) { v -> up { x -> x.copy(cooldownMs = v.toInt()) } }
     SliderRow(stringResource(R.string.pinch_close), s.pinchClose, 0.2f..0.4f, 19, { "%.2f".format(it) }) { v -> up { x -> x.copy(pinchClose = v) } }
@@ -255,5 +255,7 @@ fun About() {
     Text(stringResource(R.string.app_name) + " v" + ver, style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
     Text(stringResource(R.string.license_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+    val crash = remember { runCatching { java.io.File(ctx.filesDir, "crash.txt").readText() }.getOrNull() }
+    crash?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) } }
   }
 }

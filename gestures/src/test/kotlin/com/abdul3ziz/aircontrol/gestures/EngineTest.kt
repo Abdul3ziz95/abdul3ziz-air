@@ -142,6 +142,17 @@ class EngineTest {
     val ev = e.update(0, hand(e.cfg.regionMin, 0.5f, pose = "index")).filterIsInstance<Ev.Pointer>()
     assertTrue(ev.isNotEmpty() && ev.first().x < 0.1f)
   }
+  @Test fun swipeRightAfterPalmHold() {
+    val e = GestureEngine(); feed(e, "palm", 0.2f, 0.5f, 0, 600)
+    val out = mutableListOf<Ev>()
+    for (i in 1..8) out.addAll(e.update(600 + i * 40L, hand(0.2f + i * 0.045f, 0.5f, pose = "palm")))
+    assertTrue(out.any { it is Ev.Swipe && it.d == Dir.RIGHT })
+  }
+  @Test fun swipeSurvivesOneMisreadFrame() {
+    val e = GestureEngine(); val out = mutableListOf<Ev>()
+    for (i in 0..8) out.addAll(e.update(i * 40L, hand(0.2f + i * 0.035f, 0.5f, pose = if (i == 3) "index" else "three")))
+    assertTrue(out.any { it is Ev.Swipe && it.d == Dir.RIGHT })
+  }
   @Test fun poseClassification() {
     assertEquals(Pose.PALM, HandMath.pose(hand(0.5f, 0.5f, pose = "palm"), 0.3f, 0.45f, false))
     assertEquals(Pose.FIST, HandMath.pose(hand(0.5f, 0.5f, pose = "fist"), 0.3f, 0.45f, false))

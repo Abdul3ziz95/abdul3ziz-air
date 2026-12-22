@@ -4,7 +4,8 @@ import kotlin.math.abs
 
 class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private val traj = ArrayDeque<Triple<Long, Float, Float>>()
-  private var lastSeen = -1L; private var lastHandT = -1L; private var lastFire = Long.MIN_VALUE / 2
+  private var lastSeen = -1L; private var lastHandT = -1L; private var lastHoldFire = Long.MIN_VALUE / 2; private var lastSwipeFire = Long.MIN_VALUE / 2
+  private var stable: Pose? = null; private var candidate: Pose? = null
   private var lastSwipe: Dir? = null; private var lastSwipeT = -1L
   private var heldPose: Pose? = null; private var heldSince = 0L; private var latched = false
   private var pinched = false
@@ -21,7 +22,11 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       return out
     }
     fpsNow = cfg.activeFps; lastSeen = t; lastHandT = t
-    val pose = HandMath.pose(f, cfg.pinchClose, cfg.pinchOpen, pinched)
+    val raw = HandMath.pose(f, cfg.pinchClose, cfg.pinchOpen, pinched)
+    // A single misread frame must not change mode: a new pose needs two frames in a row.
+    if (stable == null || raw == stable || raw == candidate) stable = raw
+    candidate = raw
+    val pose = stable ?: raw
     lastPose = pose; pinched = pose == Pose.PINCH
     val (px, py) = HandMath.palm(f)
     traj.addLast(Triple(t, px, py))
@@ -36,8 +41,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
         if (pose == Pose.PALM || pose == Pose.FIST || pose == Pose.THUMB_UP || pose == Pose.THUMB_DOWN) {
           if (heldPose != pose) { heldPose = pose; heldSince = t; latched = false }
           holdProgress = ((t - heldSince).toFloat() / cfg.holdMs).coerceIn(0f, 1f)
-          if (!latched && t - heldSince >= cfg.holdMs && vel <= cfg.holdMaxVel && t - lastFire >= cfg.cooldownMs) {
-            out.add(Ev.Hold(pose)); latched = true; lastFire = t
+          if (!latched && t - heldSince >= cfg.holdMs && vel <= cfg.holdMaxVel && t - lastHoldFire >= cfg.cooldownMs) {
+            out.add(Ev.Hold(pose)); latched = true; lastHoldFire = t
           }
         } else { heldPose = null; latched = false; holdProgress = 0f }
         if (traj.size >= 3) {
@@ -47,8 +52,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
             val ax = abs(dx); val ay = abs(dy); var d: Dir? = null
             if (ax >= cfg.swipeMinDist && ax >= ay * cfg.axisDom && ax / dt >= cfg.swipeMinVel) d = if (dx > 0) Dir.RIGHT else Dir.LEFT
             else if (ay >= cfg.swipeMinDist && ay >= ax * cfg.axisDom && ay / dt >= cfg.swipeMinVel) d = if (dy > 0) Dir.DOWN else Dir.UP
-            if (d != null && t - lastFire >= cfg.cooldownMs && !suppressed(d, t)) {
-              out.add(Ev.Swipe(d)); lastFire = t; lastSwipe = d; lastSwipeT = t; traj.clear()
+            if (d != null && t - lastSwipeFire >= cfg.cooldownMs && !suppressed(d, t)) {
+              out.add(Ev.Swipe(d)); lastSwipeFire = t; lastSwipe = d; lastSwipeT = t; traj.clear()
             }
           }
         }
@@ -69,5 +74,5 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       (l == Dir.UP && d == Dir.DOWN) || (l == Dir.DOWN && d == Dir.UP)
   }
   private fun unlatch() { heldPose = null; latched = false; holdProgress = 0f }
-  private fun softReset() { traj.clear(); heldPose = null; latched = false; pinched = false; ptr.reset(); lastSeen = -1; lastPose = null }
+  private fun softReset() { traj.clear(); heldPose = null; latched = false; pinched = false; stable = null; candidate = null; ptr.reset(); lastSeen = -1; lastPose = null }
 }

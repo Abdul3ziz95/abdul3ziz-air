@@ -79,7 +79,7 @@ class AirService : Service() {
     try {
       ServiceCompat.startForeground(this, 1, buildNotif(), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0)
     } catch (e: Exception) { Bus.running.value = false; stopSelf(); return }
-    val f = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) }
+    val f = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) }
     registerReceiver(screenRx, f)
     jobs = listOf(
       scope.launch { App.store.settings.collect { onSettings(it) } },
@@ -113,16 +113,25 @@ class AirService : Service() {
   private fun maybeCamera() {
     val want = Bus.running.value && !Bus.paused.value && screenOn && (Bus.debugOpen.value || activeProfile() != null)
     val key = camKey(cfgNow)
+    if (want) handler.removeCallbacks(lateStop)
     if (want && !cameraOn) startCamera()
-    else if (!want && cameraOn) stopCamera()
+    else if (!want && cameraOn) {
+      // Pause and screen-off stop at once; an app switch gets a grace period.
+      if (Bus.paused.value || !screenOn || !Bus.running.value) stopCamera()
+      else { handler.removeCallbacks(lateStop); handler.postDelayed(lateStop, 1500) }
+    }
     else if (want && cameraOn && key != camKey) { stopCamera(); startCamera() }
     Bus.camState.value = when { !Bus.running.value -> "off"; cameraOn -> "active"; else -> "idle" }
     updateNotif()
+  }
+  private val lateStop = Runnable {
+    if (cameraOn && !Bus.debugOpen.value && activeProfile() == null) { stopCamera(); Bus.camState.value = "idle"; updateNotif() }
   }
   private fun startCamera() {
     val s = cfgNow
     engine = GestureEngine(cfgFrom(s))
     hand = HandEngine(this, s.gpu, s.sensitivity, s.mirror) { f -> handler.post { process(f) } }
+    hand?.initError?.let { Bus.lastAction.value = it; EventLog.add("PALM", "NONE", "model: " + it) }
     cam = CamController(this).apply {
       onFrame = { bmp, ts -> hand?.send(bmp, ts); tickFps() }
       onError = { msg -> Bus.camState.value = "error"; Bus.lastAction.value = msg; handler.postDelayed({ if (cameraOn && Bus.camState.value == "error") { stopCamera(); startCamera() } }, 4000) }
@@ -176,8 +185,10 @@ class AirService : Service() {
         runAct(act(prof, g), g, prof)
       }
       is Ev.Pointer -> if (act(prof, GestureId.INDEX) == ActionId.CURSOR) Bus.cursor.value = Triple(ev.x, ev.y, true)
-      is Ev.Click -> if (act(prof, GestureId.PINCH) == ActionId.CLICK) {
-        Exec.tap(ev.x, ev.y); Bus.clickFlash.value = SystemClock.uptimeMillis(); log(GestureId.PINCH, ActionId.CLICK)
+      is Ev.Click -> when (act(prof, GestureId.PINCH)) {
+        ActionId.CLICK -> { Exec.tap(ev.x, ev.y); Bus.clickFlash.value = SystemClock.uptimeMillis(); log(GestureId.PINCH, ActionId.CLICK) }
+        ActionId.TAP_CENTER -> { Exec.tapCenter(); log(GestureId.PINCH, ActionId.TAP_CENTER) }
+        else -> {}
       }
       is Ev.Scroll -> if (act(prof, GestureId.TWO) == ActionId.SCROLL) { Exec.scroll(ev.dy); log(GestureId.TWO, ActionId.SCROLL) }
       Ev.Lost -> Bus.cursor.value = null
@@ -208,7 +219,7 @@ class AirService : Service() {
     override fun onReceive(context: Context?, intent: Intent?) {
       when (intent?.action) {
         Intent.ACTION_SCREEN_OFF -> { screenOn = false; if (cameraOn) stopCamera(); updateNotif() }
-        Intent.ACTION_USER_PRESENT -> { screenOn = true; maybeCamera() }
+        Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> { screenOn = true; maybeCamera() }
       }
     }
   }

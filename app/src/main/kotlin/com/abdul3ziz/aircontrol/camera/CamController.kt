@@ -34,6 +34,7 @@ class CamController(private val ctx: Context) : LifecycleOwner {
   var onError: ((String) -> Unit)? = null
   var minGapMs = 33L
   private var lastT = 0L
+  @Volatile private var stopped = false
   private var buf: Bitmap? = null
   private var rotBuf: Bitmap? = null
   private val mat = Matrix()
@@ -43,7 +44,7 @@ class CamController(private val ctx: Context) : LifecycleOwner {
     reg.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
     val fut = ProcessCameraProvider.getInstance(ctx)
     fut.addListener({
-      try { provider = fut.get(); bind(w, h, lowLight, withPreview) }
+      try { if (stopped) return@addListener; provider = fut.get(); bind(w, h, lowLight, withPreview) }
       catch (e: Exception) { onError?.invoke(e.message ?: "camera init") }
     }, main)
   }
@@ -80,11 +81,14 @@ class CamController(private val ctx: Context) : LifecycleOwner {
   }
   fun setPreview(sp: Preview.SurfaceProvider?) { preview?.setSurfaceProvider(sp) }
   fun stop() {
+    stopped = true
+    runCatching { analysis?.clearAnalyzer() }
     runCatching { provider?.unbindAll() }
     runCatching { reg.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY) }
-    runCatching { exec.shutdown() }
+    // Wait for the frame in flight before the detector is closed.
+    runCatching { exec.shutdown(); exec.awaitTermination(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
     analysis = null; preview = null; provider = null
-    buf?.recycle(); buf = null; rotBuf?.recycle(); rotBuf = null
+    buf = null; rotBuf = null
   }
   private fun toBitmap(img: ImageProxy): Bitmap {
     val w = img.width; val h = img.height

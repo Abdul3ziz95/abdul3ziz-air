@@ -38,10 +38,10 @@ object Defaults {
 
 @Serializable
 data class Settings(
-  val lang: String = "ar", val theme: String = "system", val onlySelected: Boolean = true,
+  val lang: String = "ar", val theme: String = "system", val onlySelected: Boolean = false,
   val activeFps: Int = 24, val idleFps: Int = 8, val resW: Int = 640, val resH: Int = 480,
   val gpu: Boolean = false, val sensitivity: Float = 0.5f,
-  val swipeDist: Float = 0.22f, val swipeVel: Float = 0.8f, val holdMs: Int = 500, val cooldownMs: Int = 700,
+  val swipeDist: Float = 0.16f, val swipeVel: Float = 0.55f, val holdMs: Int = 500, val cooldownMs: Int = 700,
   val pinchClose: Float = 0.30f, val mirror: Boolean = true, val hand: String = "any",
   val handMin: Float = 0.06f, val handMax: Float = 0.60f, val lowLight: Boolean = false,
   val bubble: Boolean = true, val bubbleSize: Int = 64, val bubbleAlpha: Float = 0.9f, val bubbleX: Int = 20, val bubbleY: Int = 300,
