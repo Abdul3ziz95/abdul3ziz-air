@@ -147,7 +147,7 @@ class AirService : Service() {
     var ff = f
     if (ff != null && s.hand != "any") {
       if (s.hand == "right" && !ff.right) ff = null
-      if (s.hand == "left" && ff.right) ff = null
+      if (s.hand == "left" && ff?.right == true) ff = null
     }
     val t = SystemClock.uptimeMillis()
     val evs = engine?.update(t, ff) ?: emptyList()
