@@ -22,6 +22,9 @@ object Bus {
   val debugOpen = MutableStateFlow(false)
   val practice = MutableStateFlow(false)
   val detected = MutableStateFlow<String?>(null)
+  val practiceCursor = MutableStateFlow(false)
+  /** Wall-clock end of the timed session, 0 when it runs until stopped. */
+  val sessionEnd = MutableStateFlow(0L)
   val bubbleHidden = MutableStateFlow(false)
   val cursor = MutableStateFlow<Triple<Float, Float, Boolean>?>(null)
   val clickFlash = MutableStateFlow(0L)

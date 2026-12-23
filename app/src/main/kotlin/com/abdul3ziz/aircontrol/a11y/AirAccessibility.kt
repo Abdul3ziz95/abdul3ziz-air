@@ -59,6 +59,7 @@ class AirAccessibility : AccessibilityService() {
   private fun observe() {
     scope.launch { App.store.settings.collect { s -> lang = s.lang; lastSettings = s; bubble?.applySettings(s, wm); updateVis(s) } }
     scope.launch { Bus.bubbleHidden.collect { updateVis(null) } }
+    scope.launch { Bus.running.collect { updateVis(null) } }
     scope.launch { Bus.cursor.collect { cursor?.set(it) } }
     scope.launch { Bus.clickFlash.collect { if (it > 0) cursor?.flash() } }
     scope.launch { Bus.lastGesture.collect { bubble?.setGesture(it) } }
@@ -70,7 +71,7 @@ class AirAccessibility : AccessibilityService() {
     }
   }
   private fun updateVis(s: Settings?) {
-    val show = (s?.bubbleOn ?: lastSettings?.bubbleOn ?: false) && !Bus.bubbleHidden.value
+    val show = (s?.bubbleOn ?: lastSettings?.bubbleOn ?: false) && !Bus.bubbleHidden.value && Bus.running.value
     bubble?.visibility = if (show) android.view.View.VISIBLE else android.view.View.GONE
   }
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {

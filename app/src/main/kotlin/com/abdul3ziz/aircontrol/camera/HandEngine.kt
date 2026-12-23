@@ -35,7 +35,8 @@ class HandEngine(ctx: Context, gpu: Boolean, sens: Float, private val mirror: Bo
     if (l == null || l.size < 21) { onResult(null); return }
     val rawRight = (r.handedness().firstOrNull()?.firstOrNull()?.categoryName() ?: "Right") == "Right"
     val pts = l.map { Lm(if (mirror) 1f - it.x() else it.x(), it.y(), it.z()) }
-    onResult(HandFrame(pts, !rawRight, SystemClock.uptimeMillis()))
+    val world = r.worldLandmarks().firstOrNull()?.takeIf { it.size >= 21 }?.map { Lm(it.x(), it.y(), it.z()) }
+    onResult(HandFrame(pts, !rawRight, SystemClock.uptimeMillis(), world))
   }
   fun send(bmp: Bitmap, ts: Long) { runCatching { lm?.detectAsync(BitmapImageBuilder(bmp.copy(Bitmap.Config.ARGB_8888, false)).build(), ts) } }
   fun close() { runCatching { lm?.close() }; lm = null }

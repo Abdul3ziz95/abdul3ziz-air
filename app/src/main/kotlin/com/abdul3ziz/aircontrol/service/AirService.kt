@@ -45,6 +45,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class AirService : Service() {
@@ -91,7 +92,9 @@ class AirService : Service() {
       scope.launch { Bus.paused.collect { maybeCamera(); updateNotif() } },
       scope.launch { Bus.activePkg.collect { maybeCamera(); updateNotif() } },
       scope.launch { Bus.debugOpen.collect { maybeCamera() } },
-      scope.launch { Bus.practice.collect { maybeCamera() } },
+      scope.launch { Bus.practice.collect { maybeCamera(); engine = GestureEngine(cfgFrom(cfgNow)) } },
+      scope.launch { Bus.practiceCursor.collect { engine = GestureEngine(cfgFrom(cfgNow)) } },
+      scope.launch { armTimer(App.store.settings.first().sessionMin) },
       scope.launch { Bus.previewProvider.collect { cam?.setPreview(it) } }
     )
     maybeCamera()
@@ -105,16 +108,28 @@ class AirService : Service() {
     maybeCamera()
   }
   private fun cfgFrom(s: Settings) = GestureConfig(
-    swipeMinDist = s.swipeDist, swipeMinVel = s.swipeVel, holdMs = s.holdMs.toLong(), cooldownMs = s.cooldownMs.toLong(),
-    pinchClose = s.pinchClose, activeFps = s.activeFps, idleFps = s.idleFps, handMin = s.handMin, handMax = s.handMax,
-    scrollStep = s.scrollStep, deadZone = s.deadZone, cursorMc = s.cursorMc,
-    pointer = s.cursorOn, palmHoldMs = maxOf(s.holdMs.toLong(), 900L))
-  private fun camKey(s: Settings) = "${s.resW}x${s.resH}|${s.lowLight}|${s.gpu}|${s.mirror}|${s.sensitivity}|${s.faceOn}|${Bus.debugOpen.value}"
+    holdMs = 550, palmHoldMs = 900, cooldownMs = 700, pinchClose = 0.32f, pinchOpen = 0.48f, touchMs = 100, warmupMs = 350,
+    activeFps = 24, idleFps = 10, pointer = if (Bus.practice.value) Bus.practiceCursor.value else s.cursorOn)
+  private fun camKey(s: Settings) = "${s.faceOn}|${Bus.debugOpen.value}"
+  private var endElapsed = 0L
+  private val timerCheck = object : Runnable {
+    override fun run() {
+      if (endElapsed == 0L || !Bus.running.value) return
+      if (SystemClock.elapsedRealtime() >= endElapsed) stopAll() else handler.postDelayed(this, 5000)
+    }
+  }
+  private fun armTimer(minutes: Int) {
+    handler.removeCallbacks(timerCheck)
+    endElapsed = if (minutes > 0) SystemClock.elapsedRealtime() + minutes * 60000L else 0L
+    Bus.sessionEnd.value = if (minutes > 0) System.currentTimeMillis() + minutes * 60000L else 0L
+    if (minutes > 0) handler.postDelayed(timerCheck, 5000)
+    lastNotif = ""; updateNotif()
+  }
   private fun activeProfile(): Profile? {
     val pkg = Bus.activePkg.value
     val p = profiles.firstOrNull { it.enabled && it.packages.contains(pkg) }
     Bus.activeProfile.value = p?.name ?: ""
-    return p ?: if (!cfgNow.onlySelected) profiles.firstOrNull { it.id == "general" } else null
+    return p ?: profiles.firstOrNull { it.id == "general" }
   }
   private fun maybeCamera() {
     val want = Bus.running.value && !Bus.paused.value && screenOn && (Bus.debugOpen.value || Bus.practice.value || activeProfile() != null)
@@ -136,7 +151,7 @@ class AirService : Service() {
   private fun startCamera() {
     val s = cfgNow
     engine = GestureEngine(cfgFrom(s))
-    hand = HandEngine(this, s.gpu, s.sensitivity, s.mirror) { f -> handler.post { process(f) } }
+    hand = HandEngine(this, false, 0.5f, true) { f -> handler.post { process(f) } }
     hand?.initError?.let { Bus.lastAction.value = it; EventLog.add("PALM", "NONE", "model: " + it) }
     mouth = MouthTrigger()
     if (s.faceOn) {
@@ -146,8 +161,8 @@ class AirService : Service() {
     cam = CamController(this).apply {
       onFrame = { bmp, ts -> hand?.send(bmp, ts); face?.send(bmp, ts); tickFps() }
       onError = { msg -> Bus.camState.value = "error"; Bus.lastAction.value = msg; handler.postDelayed({ if (cameraOn && Bus.camState.value == "error") { stopCamera(); startCamera() } }, 4000) }
-      minGapMs = 1000L / s.activeFps
-      start(s.resW, s.resH, s.lowLight, Bus.debugOpen.value)
+      minGapMs = 1000L / 24
+      start(640, 480, false, Bus.debugOpen.value)
     }
     cam?.setPreview(Bus.previewProvider.value)
     cameraOn = true; camKey = camKey(s)
@@ -164,23 +179,19 @@ class AirService : Service() {
   }
   private fun process(f: HandFrame?) {
     val s = cfgNow
-    var ff = f
-    if (ff != null && s.hand != "any") {
-      if (s.hand == "right" && !ff.right) ff = null
-      if (s.hand == "left" && ff?.right == true) ff = null
-    }
+    val ff = f
     val t = SystemClock.uptimeMillis()
     val evs = engine?.update(t, ff) ?: emptyList()
     Bus.hand.value = ff != null
     Bus.frame.value = ff
     Bus.pose.value = engine?.lastPose?.name ?: ""
     Bus.holdProgress.value = engine?.holdProgress ?: 0f
-    if (!s.cursorOn) Bus.cursor.value = null
+    if (!s.cursorOn || Bus.practice.value) Bus.cursor.value = null
     if (ff != null) {
       Bus.pinch.value = HandMath.pinchDist(ff); Bus.handSize.value = HandMath.size(ff)
       if (Recorder.recording.value) Recorder.write(ff)
     }
-    cam?.minGapMs = 1000L / (engine?.fpsNow ?: s.activeFps)
+    cam?.minGapMs = 1000L / (engine?.fpsNow ?: 24)
     for (ev in evs) dispatch(ev)
   }
   private fun act(prof: Profile, g: GestureId): ActionId =
@@ -203,7 +214,12 @@ class AirService : Service() {
       is Ev.Touch -> onGesture(when (ev.p) { Pose.PINCH -> GestureId.PINCH; Pose.PINCH_MIDDLE -> GestureId.TOUCH_MIDDLE; Pose.PINCH_RING -> GestureId.TOUCH_RING; Pose.PINCH_PINKY -> GestureId.TOUCH_PINKY; else -> return })
       else -> {
         if (ev == Ev.Lost) { Bus.cursor.value = null; return }
-        if (Bus.practice.value) return
+        if (Bus.practice.value) {
+          val name = when (ev) { is Ev.Pointer -> "INDEX"; is Ev.Click -> "CLICK"; is Ev.Scroll -> "TWO"; else -> return }
+          // Keep a click on screen while the pointer keeps reporting.
+          if (name != "INDEX" || Bus.detected.value != "CLICK") Bus.detected.value = name
+          return
+        }
         val prof = activeProfile() ?: return
         when (ev) {
           is Ev.Pointer -> if (act(prof, GestureId.INDEX) == ActionId.CURSOR) Bus.cursor.value = Triple(ev.x, ev.y, true)
@@ -242,7 +258,7 @@ class AirService : Service() {
     override fun onReceive(context: Context?, intent: Intent?) {
       when (intent?.action) {
         Intent.ACTION_SCREEN_OFF -> { screenOn = false; if (cameraOn) stopCamera(); updateNotif() }
-        Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> { screenOn = true; maybeCamera() }
+        Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> { screenOn = true; maybeCamera(); if (endElapsed > 0L) handler.post(timerCheck) }
       }
     }
   }
@@ -262,6 +278,7 @@ class AirService : Service() {
       .setContentIntent(pi)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
+      .apply { val end = Bus.sessionEnd.value; if (end > 0L) { setWhen(end); setUsesChronometer(true); setChronometerCountDown(true) } }
       .addAction(act(1, "STOP", lctx.getString(R.string.stop), android.R.drawable.ic_menu_close_clear_cancel))
       .addAction(act(2, "PAUSE", lctx.getString(if (Bus.paused.value) R.string.resume else R.string.pause), android.R.drawable.ic_media_pause))
       .addAction(act(3, "BUBBLE", lctx.getString(R.string.bubble_toggle), android.R.drawable.ic_menu_view))
@@ -282,7 +299,7 @@ class AirService : Service() {
     Recorder.stop()
     ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
     Bus.running.value = false; Bus.paused.value = false; Bus.camState.value = "off"; Bus.cursor.value = null
-    lastNotif = ""
+    lastNotif = ""; endElapsed = 0L; Bus.sessionEnd.value = 0L
     stopSelf()
   }
   override fun onDestroy() { if (Bus.running.value) stopAll(); super.onDestroy() }

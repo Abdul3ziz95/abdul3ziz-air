@@ -1,7 +1,7 @@
 package com.abdul3ziz.aircontrol.gestures
 
 data class Lm(val x: Float, val y: Float, val z: Float = 0f)
-data class HandFrame(val lm: List<Lm>, val right: Boolean, val t: Long)
+data class HandFrame(val lm: List<Lm>, val right: Boolean, val t: Long, val world: List<Lm>? = null)
 enum class Dir { UP, DOWN, LEFT, RIGHT }
 enum class Pose { PALM, FIST, THUMB_UP, THUMB_DOWN, INDEX, TWO, PINCH, PINCH_MIDDLE, PINCH_RING, PINCH_PINKY, OTHER }
 sealed class Ev {

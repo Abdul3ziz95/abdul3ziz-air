@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -167,36 +168,23 @@ fun SettingsScreen(go: (String) -> Unit) {
       AppCompatDelegate.setApplicationLocales(if (it == "system") LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(it))
     }
     DropRow(stringResource(R.string.theme), listOf("system" to stringResource(R.string.system), "light" to stringResource(R.string.light), "dark" to stringResource(R.string.dark)), s.theme) { up { x -> x.copy(theme = it) } }
-    SwitchRow(stringResource(R.string.only_selected), s.onlySelected) { up { x -> x.copy(onlySelected = it) } }
     SwitchRow(stringResource(R.string.haptics), s.haptics) { up { x -> x.copy(haptics = it) } }
-    Section(stringResource(R.string.performance))
-    SliderRow(stringResource(R.string.active_fps), s.activeFps.toFloat(), 12f..30f, 17, { it.toInt().toString() }) { v -> up { x -> x.copy(activeFps = v.toInt()) } }
-    SliderRow(stringResource(R.string.idle_fps), s.idleFps.toFloat(), 4f..15f, 10, { it.toInt().toString() }) { v -> up { x -> x.copy(idleFps = v.toInt()) } }
-    DropRow(stringResource(R.string.resolution), listOf("320" to "320×240", "480" to "480×360", "640" to "640×480"), s.resW.toString()) { up { x -> x.copy(resW = it.toInt(), resH = (it.toInt() * 3 / 4)) } }
-    SwitchRow(stringResource(R.string.gpu), s.gpu) { up { x -> x.copy(gpu = it) } }
-    SwitchRow(stringResource(R.string.low_light), s.lowLight) { up { x -> x.copy(lowLight = it) } }
-    Section(stringResource(R.string.recognition))
-    SliderRow(stringResource(R.string.sensitivity), s.sensitivity, 0.3f..0.7f, 7, { "%.1f".format(it) }) { v -> up { x -> x.copy(sensitivity = v) } }
-    SliderRow(stringResource(R.string.swipe_dist), s.swipeDist, 0.10f..0.35f, 24, { "%.2f".format(it) }) { v -> up { x -> x.copy(swipeDist = v) } }
-    SliderRow(stringResource(R.string.swipe_vel), s.swipeVel, 0.3f..1.5f, 23, { "%.1f".format(it) }) { v -> up { x -> x.copy(swipeVel = v) } }
-    SliderRow(stringResource(R.string.hold_ms), s.holdMs.toFloat(), 300f..900f, 11, { it.toInt().toString() + "ms" }) { v -> up { x -> x.copy(holdMs = v.toInt()) } }
-    SliderRow(stringResource(R.string.cooldown_ms), s.cooldownMs.toFloat(), 300f..1500f, 23, { it.toInt().toString() + "ms" }) { v -> up { x -> x.copy(cooldownMs = v.toInt()) } }
-    SliderRow(stringResource(R.string.pinch_close), s.pinchClose, 0.2f..0.4f, 19, { "%.2f".format(it) }) { v -> up { x -> x.copy(pinchClose = v) } }
-    SwitchRow(stringResource(R.string.mirror), s.mirror) { up { x -> x.copy(mirror = it) } }
-    DropRow(stringResource(R.string.handedness), listOf("any" to stringResource(R.string.any_hand), "right" to stringResource(R.string.right_hand), "left" to stringResource(R.string.left_hand)), s.hand) { up { x -> x.copy(hand = it) } }
-    SliderRow(stringResource(R.string.hand_min), s.handMin, 0.04f..0.15f, 10, { "%.2f".format(it) }) { v -> up { x -> x.copy(handMin = v) } }
-    SliderRow(stringResource(R.string.hand_max), s.handMax, 0.3f..0.7f, 7, { "%.2f".format(it) }) { v -> up { x -> x.copy(handMax = v) } }
-    Section(stringResource(R.string.face_sec))
+    Section(stringResource(R.string.gestures_sec))
+    Text(stringResource(R.string.tuned_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    OutlinedButton(onClick = { go("gestures") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.customize_btn)) }
     SwitchRow(stringResource(R.string.face_enable), s.faceOn) { up { x -> x.copy(faceOn = it) } }
     Section(stringResource(R.string.cursor_sec))
     SwitchRow(stringResource(R.string.cursor_enable), s.cursorOn) { up { x -> x.copy(cursorOn = it) } }
-    SliderRow(stringResource(R.string.dead_zone), s.deadZone, 0.002f..0.02f, 17, { "%.3f".format(it) }) { v -> up { x -> x.copy(deadZone = v) } }
-    SliderRow(stringResource(R.string.smoothing), s.cursorMc, 0.5f..2f, 14, { "%.1f".format(it) }) { v -> up { x -> x.copy(cursorMc = v) } }
-    SliderRow(stringResource(R.string.scroll_step), s.scrollStep, 0.04f..0.12f, 7, { "%.2f".format(it) }) { v -> up { x -> x.copy(scrollStep = v) } }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      GestureAnim("CLICK", Modifier.size(84.dp))
+      Text(stringResource(R.string.gd_click), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 12.dp))
+    }
     Section(stringResource(R.string.bubble_sec))
     SwitchRow(stringResource(R.string.bubble_enable), s.bubbleOn) { Bus.bubbleHidden.value = false; up { x -> x.copy(bubbleOn = it) } }
-    SliderRow(stringResource(R.string.bubble_size), s.bubbleSize.toFloat(), 40f..96f, 13, { it.toInt().toString() + "dp" }) { v -> up { x -> x.copy(bubbleSize = v.toInt()) } }
-    SliderRow(stringResource(R.string.bubble_alpha), s.bubbleAlpha, 0.3f..1f, 13, { "%.1f".format(it) }) { v -> up { x -> x.copy(bubbleAlpha = v) } }
+    if (s.bubbleOn) {
+      SliderRow(stringResource(R.string.bubble_size), s.bubbleSize.toFloat(), 40f..96f, 13, { it.toInt().toString() + "dp" }) { v -> up { x -> x.copy(bubbleSize = v.toInt()) } }
+      SliderRow(stringResource(R.string.bubble_alpha), s.bubbleAlpha, 0.3f..1f, 13, { "%.1f".format(it) }) { v -> up { x -> x.copy(bubbleAlpha = v) } }
+    }
     Section(stringResource(R.string.more))
     OutlinedButton(onClick = { up { x -> x.copy(tourDone = false) } }, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) { Text(stringResource(R.string.tour_again)) }
     OutlinedButton(onClick = { go("privacy") }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.privacy_title)) }

@@ -7,6 +7,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import com.abdul3ziz.aircontrol.data.Settings
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,67 +69,13 @@ import java.util.Locale
 
 fun hasCam(c: Context) = ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-fun gestureEmoji(g: GestureId) = when (g) {
-  GestureId.SWIPE_UP -> "⬆"; GestureId.SWIPE_DOWN -> "⬇"; GestureId.SWIPE_LEFT -> "⬅"; GestureId.SWIPE_RIGHT -> "➡"
-  GestureId.PALM -> "🖐"; GestureId.FIST -> "✊"; GestureId.THUMB_UP -> "👍"; GestureId.THUMB_DOWN -> "👎"
-  GestureId.INDEX -> "☝"; GestureId.TWO -> "✌"; GestureId.PINCH -> "🤏"; GestureId.TOUCH_MIDDLE, GestureId.TOUCH_RING, GestureId.TOUCH_PINKY -> "👌"; GestureId.FACE -> "😀"
-}
-
 private val CONNECTIONS = listOf(0 to 1, 1 to 2, 2 to 3, 3 to 4, 0 to 5, 5 to 6, 6 to 7, 7 to 8, 5 to 9, 9 to 10, 10 to 11, 11 to 12, 9 to 13, 13 to 14, 14 to 15, 15 to 16, 13 to 17, 17 to 18, 18 to 19, 19 to 20, 0 to 17)
-
-@Composable
-fun Home(go: (String) -> Unit) {
-  val ctx = LocalContext.current
-  val act = ctx as? MainActivity
-  val running by Bus.running.collectAsState(); val paused by Bus.paused.collectAsState()
-  val a11y by Bus.a11y.collectAsState(); val cam by Bus.camState.collectAsState()
-  val hand by Bus.hand.collectAsState(); val fps by Bus.fps.collectAsState()
-  val lastG by Bus.lastGesture.collectAsState(); val lastA by Bus.lastAction.collectAsState()
-  val prof by Bus.activeProfile.collectAsState(); val pkg by Bus.activePkg.collectAsState()
-  var camOk by remember { mutableStateOf(hasCam(ctx)) }
-  val camL = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { camOk = it }
-  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-    Text(stringResource(R.string.subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Card(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-      Column(Modifier.padding(14.dp)) {
-        StatusRow(stringResource(R.string.status), stringResource(if (running) (if (paused) R.string.paused else R.string.running) else R.string.stopped), running && !paused)
-        StatusRow(stringResource(R.string.a11y_perm), stringResource(if (a11y) R.string.granted else R.string.not_granted), a11y)
-        StatusRow(stringResource(R.string.camera_perm), stringResource(if (camOk) R.string.granted else R.string.not_granted), camOk)
-        StatusRow(stringResource(R.string.cam_state), locKey("cam_" + cam))
-        StatusRow(stringResource(R.string.hand_state), stringResource(if (hand) R.string.hand_found else R.string.hand_none), hand)
-        StatusRow(stringResource(R.string.active_profile), prof.ifEmpty { stringResource(R.string.none) })
-        StatusRow(stringResource(R.string.current_app), pkg.ifEmpty { "-" })
-        StatusRow("FPS", fps.toString())
-        StatusRow(stringResource(R.string.last_gesture), if (lastG.isEmpty()) "-" else gestureEmoji(GestureId.valueOf(lastG)) + " " + locKey("g_" + lastG.lowercase()))
-        StatusRow(stringResource(R.string.last_action), if (lastA.isEmpty()) "-" else locKey("a_" + lastA.lowercase()))
-      }
-    }
-    Button(onClick = {
-      when {
-        running -> act?.stopAir()
-        !camOk -> camL.launch(Manifest.permission.CAMERA)
-        !a11y -> go("privacy")
-        else -> act?.startAir()
-      }
-    }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp)) {
-      Text(stringResource(if (running) R.string.stop else R.string.start), style = MaterialTheme.typography.titleMedium)
-    }
-    if (running) OutlinedButton(onClick = { Bus.togglePause() }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-      Text(stringResource(if (paused) R.string.resume else R.string.pause))
-    }
-    if (!a11y) TextButton(onClick = { go("privacy") }) { Text(stringResource(R.string.a11y_needed)) }
-    Text(stringResource(R.string.bubble_hint), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-  }
-}
 
 @Composable
 fun Debug() {
   val ctx = LocalContext.current
   val frame by Bus.frame.collectAsState(); val fps by Bus.fps.collectAsState()
-  val pose by Bus.pose.collectAsState(); val pinch by Bus.pinch.collectAsState()
-  val hs by Bus.handSize.collectAsState(); val cam by Bus.camState.collectAsState()
-  val rec by Recorder.recording.collectAsState()
+  val cam by Bus.camState.collectAsState(); val hand by Bus.hand.collectAsState()
   DisposableEffect(Unit) { Bus.debugOpen.value = true; onDispose { Bus.debugOpen.value = false; Bus.previewProvider.value = null } }
   Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
     Text(stringResource(R.string.debug_title), style = MaterialTheme.typography.titleLarge)
@@ -135,58 +92,73 @@ fun Debug() {
     }
     Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
       Column(Modifier.padding(12.dp)) {
-        StatusRow("FPS", fps.toString()); StatusRow(stringResource(R.string.cam_state), locKey("cam_" + cam))
-        StatusRow(stringResource(R.string.pose), pose); StatusRow(stringResource(R.string.pinch_dist), "%.2f".format(pinch))
-        StatusRow(stringResource(R.string.hand_size), "%.2f".format(hs))
+        StatusRow(stringResource(R.string.cam_state), locKey("cam_" + cam))
+        StatusRow(stringResource(R.string.hand_state), stringResource(if (hand) R.string.hand_found else R.string.hand_none), hand)
+        StatusRow("FPS", fps.toString())
       }
     }
-    Button(onClick = { if (rec) Recorder.stop() else Recorder.start(ctx) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-      Text(stringResource(if (rec) R.string.stop_record else R.string.record))
-    }
-    Text(stringResource(R.string.record_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Recorder.lastFile?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    Text(stringResource(R.string.test_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
   }
 }
 
 @Composable
 fun Gestures() {
   val profiles by App.store.profiles.collectAsState(initial = Defaults.profiles())
-  var sel by remember { mutableStateOf(0) }
+  val s by App.store.settings.collectAsState(initial = Settings())
+  var sel by rememberSaveable { mutableStateOf(-1) }
   val scope = rememberCoroutineScope()
-  val safeSel = sel.coerceIn(0, (profiles.size - 1).coerceAtLeast(0))
-  val prof = profiles.getOrNull(safeSel) ?: return
-  Column(Modifier.fillMaxSize().padding(16.dp)) {
-    Text(stringResource(R.string.guide_title), style = MaterialTheme.typography.titleLarge)
-    Text(stringResource(R.string.guide_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    DropRow(stringResource(R.string.profile), profiles.mapIndexed { i, p -> i.toString() to p.name }, safeSel.toString()) { sel = it.toInt() }
+  // -1 means every app: show the general mapping and write the choice into all profiles.
+  val safeSel = sel.coerceIn(-1, profiles.size - 1)
+  val prof = (if (safeSel < 0) profiles.firstOrNull { it.id == "general" } ?: profiles.firstOrNull() else profiles[safeSel]) ?: return
+  val all = stringResource(R.string.all_apps)
+  Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
     LazyColumn(Modifier.weight(1f)) {
+      item {
+        Text(stringResource(R.string.guide_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp))
+        Text(stringResource(R.string.guide_sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        DropRow(stringResource(R.string.apply_to), listOf("-1" to all) + profiles.mapIndexed { i, p -> i.toString() to p.name }, safeSel.toString()) { sel = it.toInt() }
+        GestureCard("CLICK", stringResource(R.string.g_click), stringResource(if (s.cursorOn) R.string.gd_click else R.string.gd_click_off)) {
+          Switch(checked = s.cursorOn, onCheckedChange = { on -> scope.launch { App.store.setSettings(s.copy(cursorOn = on)) } })
+        }
+      }
       items(GestureId.entries.toList()) { g ->
         val cur = prof.map[g.name] ?: Defaults.map[g.name] ?: "NONE"
         var exp by remember(g, safeSel) { mutableStateOf(false) }
-        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-          Row(Modifier.padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(gestureEmoji(g), style = MaterialTheme.typography.headlineSmall)
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-              Text(locKey("g_" + g.name.lowercase()), style = MaterialTheme.typography.titleSmall)
-              Text(locKey("gd_" + g.name.lowercase()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        GestureCard(g.name, locKey("g_" + g.name.lowercase()), locKey("gd_" + g.name.lowercase())) {
+          Box {
+            FilledTonalButton(onClick = { exp = true }) {
+              Text(locKey("a_" + cur.lowercase()))
+              Icon(Icons.Filled.ArrowDropDown, null)
             }
-            Box {
-              TextButton(onClick = { exp = true }) { Text(locKey("a_" + cur.lowercase())) }
-              DropdownMenu(expanded = exp, onDismissRequest = { exp = false }) {
-                actionsFor(g).forEach { a ->
-                  DropdownMenuItem(text = { Text(locKey("a_" + a.name.lowercase())) }, onClick = {
-                    exp = false
-                    scope.launch {
-                      val list = profiles.toMutableList()
-                      list[safeSel] = list[safeSel].copy(map = list[safeSel].map + (g.name to a.name))
-                      App.store.setProfiles(list)
-                    }
-                  })
-                }
+            DropdownMenu(expanded = exp, onDismissRequest = { exp = false }) {
+              actionsFor(g).forEach { a ->
+                DropdownMenuItem(text = { Text(locKey("a_" + a.name.lowercase())) }, onClick = {
+                  exp = false
+                  scope.launch {
+                    val list = profiles.mapIndexed { i, p -> if (safeSel < 0 || i == safeSel) p.copy(map = p.map + (g.name to a.name)) else p }
+                    App.store.setProfiles(list)
+                  }
+                })
               }
             }
           }
         }
+      }
+    }
+  }
+}
+
+@Composable
+private fun GestureCard(key: String, title: String, body: String, control: @Composable () -> Unit) {
+  Card(Modifier.fillMaxWidth().padding(vertical = 5.dp), shape = RoundedCornerShape(20.dp)) {
+    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+      Box(Modifier.size(76.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(6.dp)) {
+        GestureAnim(key, Modifier.fillMaxSize())
+      }
+      Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+        control()
       }
     }
   }

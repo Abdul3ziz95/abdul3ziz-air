@@ -9,6 +9,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private var lastSwipe: Dir? = null; private var lastSwipeT = -1L
   private var heldPose: Pose? = null; private var heldSince = 0L; private var latched = false
   private var pinched = false
+  private var appearedAt = 0L
   private var touchPose: Pose? = null; private var touchSince = 0L; private var touched = false; private var lastTouch = Long.MIN_VALUE / 2
   private val ptr = PointerEngine(cfg)
   var lastPose: Pose? = null; private set
@@ -22,6 +23,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       holdProgress = 0f
       return out
     }
+    if (lastSeen < 0) appearedAt = t
     fpsNow = cfg.activeFps; lastSeen = t; lastHandT = t
     val raw = HandMath.pose(f, cfg.pinchClose, cfg.pinchOpen, pinched, stable, !cfg.pointer)
     // A single misread frame must not change mode: a new pose needs two frames in a row.
@@ -54,6 +56,9 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
             out.add(Ev.Hold(pose)); latched = true; lastHoldFire = t
           }
         } else { heldPose = null; latched = false; holdProgress = 0f }
+        // Judge the hand only on frames that agree with the settled pose, so one misread frame keeps the swipe alive.
+        if (raw == pose && pose != Pose.PALM && HandMath.fingers(f).count { it } < 3) traj.clear()
+        if (t - appearedAt < cfg.warmupMs) traj.clear()
         if (traj.size >= 3) {
           val (t0, x0, y0) = traj.first()
           val dx = px - x0; val dy = py - y0; val dt = (t - t0) / 1000f

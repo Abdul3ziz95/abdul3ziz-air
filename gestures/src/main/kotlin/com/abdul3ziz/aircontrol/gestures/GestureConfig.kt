@@ -11,5 +11,5 @@ data class GestureConfig(
   val scrollStep: Float = 0.07f, val scrollOppMs: Long = 500,
   val deadZone: Float = 0.006f, val cursorMc: Float = 1.2f, val cursorBeta: Float = 6f,
   val regionMin: Float = 0.15f, val regionMax: Float = 0.85f, val clickRollbackMs: Long = 80,
-  val pointer: Boolean = true, val palmHoldMs: Long = holdMs, val touchMs: Long = 60
+  val pointer: Boolean = true, val palmHoldMs: Long = holdMs, val touchMs: Long = 60, val warmupMs: Long = 0
 )

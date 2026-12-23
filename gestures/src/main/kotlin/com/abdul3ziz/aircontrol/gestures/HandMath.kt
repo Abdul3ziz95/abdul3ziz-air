@@ -11,24 +11,31 @@ object HandMath {
     for (i in intArrayOf(0, 5, 9, 13, 17)) { x += f.lm[i].x; y += f.lm[i].y }
     return x / 5f to y / 5f
   }
-  private fun ext(f: HandFrame, tip: Int, pip: Int) = dist(f.lm[tip], f.lm[0]) > dist(f.lm[pip], f.lm[0]) * 1.12f
+  private fun shape(f: HandFrame) = f.world ?: f.lm
+  private fun d3(a: Lm, b: Lm): Float { val x = a.x - b.x; val y = a.y - b.y; val z = a.z - b.z; return kotlin.math.sqrt(x * x + y * y + z * z) }
+  private fun shapeSize(f: HandFrame) = d3(shape(f)[0], shape(f)[9]).coerceAtLeast(1e-4f)
+  private fun ext(f: HandFrame, tip: Int, pip: Int) = shape(f).let { d3(it[tip], it[0]) > d3(it[pip], it[0]) * 1.12f }
   fun fingers(f: HandFrame) = booleanArrayOf(ext(f, 8, 6), ext(f, 12, 10), ext(f, 16, 14), ext(f, 20, 18))
-  fun thumbExt(f: HandFrame) = dist(f.lm[4], f.lm[17]) > dist(f.lm[3], f.lm[17]) * 1.05f
-  fun pinchDist(f: HandFrame) = dist(f.lm[4], f.lm[8]) / size(f)
+  fun thumbExt(f: HandFrame) = shape(f).let { d3(it[4], it[17]) > d3(it[3], it[17]) * 1.05f }
+  fun pinchDist(f: HandFrame) = shape(f).let { d3(it[4], it[8]) / shapeSize(f) }
   private val TOUCH = arrayOf(Pose.PINCH, Pose.PINCH_MIDDLE, Pose.PINCH_RING, Pose.PINCH_PINKY)
   private val TIPS = intArrayOf(8, 12, 16, 20)
   /** The finger the thumb is touching, or null. A fist is rejected by asking for two other open fingers. */
   fun touch(f: HandFrame, close: Float, open: Float, wasPinched: Boolean, was: Pose?, strictIndex: Boolean): Pose? {
-    val e = fingers(f); var best: Pose? = null; var bestD = Float.MAX_VALUE
+    val e = fingers(f); val p = shape(f); val size = shapeSize(f)
+    val d = FloatArray(4) { d3(p[4], p[TIPS[it]]) / size }
+    var best = -1; var held = false
     for (i in 0..3) {
-      val d = dist(f.lm[4], f.lm[TIPS[i]]) / size(f)
-      val held = was == TOUCH[i] || (i == 0 && wasPinched && (was == null || was !in TOUCH))
-      if (d >= (if (held) open else close) || d >= bestD) continue
-      if (dist(f.lm[TIPS[i]], f.lm[0]) / size(f) < (if (i == 0) 0.9f else 0.75f)) continue
+      val h = was == TOUCH[i] || (i == 0 && wasPinched && (was == null || was !in TOUCH))
+      if (d[i] >= (if (h) open else close) || (best >= 0 && d[i] >= d[best])) continue
+      if (d3(p[TIPS[i]], p[0]) / size < (if (i == 0) 0.9f else 0.75f)) continue
       if ((i != 0 || strictIndex) && (0..3).count { it != i && e[it] } < 2) continue
-      best = TOUCH[i]; bestD = d
+      best = i; held = h
     }
-    return best
+    if (best < 0) return null
+    // Two fingertips almost equally close to the thumb: do not guess which one was meant.
+    if (!held && (0..3).any { it != best && d[it] < d[best] * 1.2f }) return null
+    return TOUCH[best]
   }
   fun pose(f: HandFrame, close: Float, open: Float, wasPinched: Boolean, was: Pose? = null, strictIndex: Boolean = false): Pose {
     val e = fingers(f); val n = e.count { it }
@@ -37,8 +44,8 @@ object HandMath {
     if (e[0] && !e[1] && !e[2] && !e[3]) return Pose.INDEX
     if (n == 4 && thumbExt(f)) return Pose.PALM
     if (n == 0 && thumbExt(f)) {
-      val dy = f.lm[0].y - f.lm[4].y
-      if (abs(dy) > size(f) * 0.9f) return if (dy > 0) Pose.THUMB_UP else Pose.THUMB_DOWN
+      val p = shape(f); val dy = p[0].y - p[4].y
+      if (abs(dy) > shapeSize(f) * 0.9f) return if (dy > 0) Pose.THUMB_UP else Pose.THUMB_DOWN
     }
     if (n == 0 && !thumbExt(f)) return Pose.FIST
     return Pose.OTHER
