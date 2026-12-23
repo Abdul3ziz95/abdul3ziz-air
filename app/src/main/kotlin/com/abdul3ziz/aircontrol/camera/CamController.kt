@@ -30,6 +30,9 @@ class CamController(private val ctx: Context) : LifecycleOwner {
   private var provider: ProcessCameraProvider? = null
   private var analysis: ImageAnalysis? = null
   private var preview: Preview? = null
+  private var camera: androidx.camera.core.Camera? = null
+  private var lightT = 0L
+  private var boosted = false
   var onFrame: ((Bitmap, Long) -> Unit)? = null
   var onError: ((String) -> Unit)? = null
   var minGapMs = 33L
@@ -68,6 +71,7 @@ class CamController(private val ctx: Context) : LifecycleOwner {
           val rot = img.imageInfo.rotationDegrees
           val out = if (rot != 0) rotate(bmp, rot) else bmp
           onFrame?.invoke(out, img.imageInfo.timestamp / 1000000L)
+          if (now - lightT >= 1500) { lightT = now; adaptExposure(out) }
         }
       } catch (_: Exception) {} finally { img.close() }
     }
@@ -76,8 +80,25 @@ class CamController(private val ctx: Context) : LifecycleOwner {
     try {
       val cases = mutableListOf<UseCase>(ia)
       preview?.let { cases.add(it) }
-      p.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, *cases.toTypedArray())
+      camera = p.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, *cases.toTypedArray())
     } catch (e: Exception) { onError?.invoke(e.message ?: "bind") }
+  }
+  /** Brightens the picture in a dim room and returns to normal when there is light again. */
+  private fun adaptExposure(bmp: Bitmap) {
+    val cam = camera ?: return
+    val state = cam.cameraInfo.exposureState
+    if (!state.isExposureCompensationSupported) return
+    var sum = 0L
+    for (i in 1..8) for (j in 1..8) {
+      val c = bmp.getPixel(bmp.width * i / 9, bmp.height * j / 9)
+      sum += (android.graphics.Color.red(c) * 3 + android.graphics.Color.green(c) * 6 + android.graphics.Color.blue(c)) / 10
+    }
+    val light = sum / 64
+    val want = when { light < 60 -> true; light > 150 -> false; else -> boosted }
+    if (want != boosted) {
+      boosted = want
+      runCatching { cam.cameraControl.setExposureCompensationIndex(if (want) state.exposureCompensationRange.upper / 2 else 0) }
+    }
   }
   fun setPreview(sp: Preview.SurfaceProvider?) { preview?.setSurfaceProvider(sp) }
   fun stop() {
@@ -87,7 +108,7 @@ class CamController(private val ctx: Context) : LifecycleOwner {
     runCatching { reg.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY) }
     // Wait for the frame in flight before the detector is closed.
     runCatching { exec.shutdown(); exec.awaitTermination(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
-    analysis = null; preview = null; provider = null
+    analysis = null; preview = null; provider = null; camera = null
     buf = null; rotBuf = null
   }
   private fun toBitmap(img: ImageProxy): Bitmap {

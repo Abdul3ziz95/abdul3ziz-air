@@ -172,7 +172,9 @@ fun SettingsScreen(go: (String) -> Unit) {
     Section(stringResource(R.string.gestures_sec))
     Text(stringResource(R.string.tuned_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedButton(onClick = { go("gestures") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.customize_btn)) }
+    SwitchRow(stringResource(R.string.extras_enable), s.extrasOn) { up { x -> x.copy(extrasOn = it) } }
     SwitchRow(stringResource(R.string.face_enable), s.faceOn) { up { x -> x.copy(faceOn = it) } }
+    SwitchRow(stringResource(R.string.swap_hand), s.swapHand) { up { x -> x.copy(swapHand = it) } }
     Section(stringResource(R.string.cursor_sec))
     SwitchRow(stringResource(R.string.cursor_enable), s.cursorOn) { up { x -> x.copy(cursorOn = it) } }
     Row(verticalAlignment = Alignment.CenterVertically) {

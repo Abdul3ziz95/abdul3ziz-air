@@ -50,10 +50,10 @@ class AirAccessibility : AccessibilityService() {
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT)
     lp.gravity = Gravity.TOP or Gravity.START; lp.x = 20; lp.y = 300
     runCatching { wm.addView(b, lp) }
-    val c = CursorView(this); cursor = c
+    val c = CursorView(this) { screenSize() }; cursor = c
     val cp = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
       WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT)
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT)
     runCatching { wm.addView(c, cp) }
   }
   private fun observe() {
@@ -123,8 +123,8 @@ class AirAccessibility : AccessibilityService() {
     dispatch(p, 220)
   }
   fun tap(x: Float, y: Float) {
-    val (w, h) = screenSize(); val p = Path(); p.moveTo(w * x, h * y)
-    dispatch(p, 60)
+    val (w, h) = screenSize(); val p = Path(); p.moveTo((w * x).coerceIn(1f, w - 1f), (h * y).coerceIn(1f, h - 1f))
+    dispatch(p, 40)
   }
   fun doubleTap(x: Float, y: Float) {
     val (w, h) = screenSize(); val p = Path(); p.moveTo(w * x, h * y)

@@ -11,7 +11,7 @@ import com.abdul3ziz.aircontrol.data.ActionId
 import com.abdul3ziz.aircontrol.gestures.Dir
 
 object Exec {
-  fun swipe(d: Dir, dur: Long = 280) { AirAccessibility.instance?.swipe(d, dur) }
+  fun swipe(d: Dir, dur: Long = 180) { AirAccessibility.instance?.swipe(d, dur) }
   fun scroll(dy: Float) { AirAccessibility.instance?.scroll(dy) }
   fun tap(x: Float, y: Float) { AirAccessibility.instance?.tap(x, y) }
   fun tapCenter() = tap(0.5f, 0.5f)

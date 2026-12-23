@@ -77,7 +77,7 @@ import kotlinx.coroutines.launch
 
 private val PRACTICE = listOf(
   "PINCH", "TOUCH_MIDDLE", "TOUCH_RING", "TOUCH_PINKY", "FACE", "SWIPE_UP", "SWIPE_DOWN",
-  "PALM", "FIST", "THUMB_UP", "THUMB_DOWN", "INDEX", "CLICK", "TWO")
+  "FIST", "THUMB_UP", "THUMB_DOWN", "INDEX", "CLICK", "TWO")
 private val GOOD = Color(0xFF2E9E57)
 
 /** First-run tour: intro, permissions, live practice of each gesture, customising, buttons. */
@@ -179,6 +179,7 @@ fun Tour() {
 private fun Practice(key: String, cam: Boolean, askCam: () -> Unit) {
   val detected by Bus.detected.collectAsState()
   val hand by Bus.hand.collectAsState()
+  val other by Bus.otherHand.collectAsState()
   // Stays green once recognised, even while later events keep arriving.
   var ok by remember(key) { mutableStateOf(false) }
   LaunchedEffect(detected) { if (detected == key) ok = true }
@@ -194,7 +195,7 @@ private fun Practice(key: String, cam: Boolean, askCam: () -> Unit) {
   Heading(locKey("g_" + name), locKey("gd_" + name))
   Text(stringResource(R.string.tour_does) + " " + locKey("tour_" + name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
   Text(
-    stringResource(when { !cam -> R.string.tour_need_cam; ok -> R.string.tour_done_ok; key == "FACE" -> R.string.tour_try_face; hand -> R.string.tour_try; else -> R.string.tour_show_hand }),
+    stringResource(when { !cam -> R.string.tour_need_cam; ok -> R.string.tour_done_ok; key == "FACE" -> R.string.tour_try_face; other -> R.string.use_left; hand -> R.string.tour_try; else -> R.string.tour_show_hand }),
     color = if (ok) GOOD else MaterialTheme.colorScheme.onSurfaceVariant,
     style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 18.dp))
   if (!cam) Button(onClick = askCam) { Text(stringResource(R.string.grant)) }

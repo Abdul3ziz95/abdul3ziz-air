@@ -95,7 +95,6 @@ object HandArt {
       "SWIPE_DOWN" -> Art(move(hand(OPEN), 6f, travel * 0.8f, 0.72f) + arrow(12f, 28f, 12f, 68f), emptyList())
       "SWIPE_LEFT" -> Art(move(hand(OPEN), -travel, -8f, 0.7f) + arrow(72f, 90f, 28f, 90f), emptyList())
       "SWIPE_RIGHT" -> Art(move(hand(OPEN), travel, -8f, 0.7f) + arrow(28f, 90f, 72f, 90f), emptyList())
-      "PALM" -> Art(move(hand(OPEN), 0f, 0f, 0.74f), listOf(Dot(50f, 50f, 46f, 1f, true, 360f * smooth(p / 0.75f))))
       "FIST" -> { val a = pulse(p); Art(hand(floatArrayOf(a, a, a, a), thumbIn = a), emptyList()) }
       "THUMB_UP" -> Art(move(hand(SHUT, thumbUp = 1f), 0f, -pulse(p) * 6f, 0.95f), emptyList())
       "THUMB_DOWN" -> Art(move(hand(SHUT, thumbUp = 1f), 0f, pulse(p) * 6f, 0.95f, true), emptyList())

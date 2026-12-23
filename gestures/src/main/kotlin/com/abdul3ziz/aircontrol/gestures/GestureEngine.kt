@@ -1,92 +1,195 @@
 package com.abdul3ziz.aircontrol.gestures
 
 import kotlin.math.abs
+import kotlin.math.hypot
 
+/**
+ * One state machine for all hand gestures. Exactly one mode is active at a time, changing mode cancels
+ * whatever the previous one was doing, and a swipe needs the hand to come to rest before the next one.
+ */
 class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
-  private val traj = ArrayDeque<Triple<Long, Float, Float>>()
-  private var lastSeen = -1L; private var lastHandT = -1L; private var lastHoldFire = Long.MIN_VALUE / 2; private var lastSwipeFire = Long.MIN_VALUE / 2
-  private var stable: Pose? = null; private var candidate: Pose? = null
-  private var lastSwipe: Dir? = null; private var lastSwipeT = -1L
-  private var heldPose: Pose? = null; private var heldSince = 0L; private var latched = false
-  private var pinched = false
-  private var appearedAt = 0L
-  private var touchPose: Pose? = null; private var touchSince = 0L; private var touched = false; private var lastTouch = Long.MIN_VALUE / 2
+  private class Sample(val t: Long, val x: Float, val y: Float)
+  private val hist = ArrayDeque<Sample>()
+  private var lastSeen = -1L; private var lastHandT = -1L
+  private var mode: Pose? = null; private var modeSince = 0L
+  private var candidate: Pose? = null; private var candSince = 0L; private var candCount = 0
+  private var size = 0f
+  private var ready = false; private var restSince = -1L
+  private var lastSwipe: Dir? = null; private var lastSwipeT = Long.MIN_VALUE / 2
+  private var lastCommand = Long.MIN_VALUE / 2
+  private var fired = false
+  private var pinching = false; private var contactCount = 0; private var openCount = 0; private var releasedAt = Long.MIN_VALUE / 2
   private val ptr = PointerEngine(cfg)
   var lastPose: Pose? = null; private set
   var fpsNow = cfg.activeFps; private set
   var holdProgress = 0f; private set
+
   fun update(t: Long, f: HandFrame?): List<Ev> {
     val out = mutableListOf<Ev>()
     if (f == null || HandMath.size(f) !in cfg.handMin..cfg.handMax) {
-      if (lastSeen >= 0 && t - lastSeen > cfg.lostToleranceMs) { softReset(); out.add(Ev.Lost) }
+      if (lastSeen >= 0 && t - lastSeen > cfg.lostToleranceMs) { if (ptr.visible) out.add(Ev.PointerEnd); softReset(); out.add(Ev.Lost) }
       fpsNow = if (lastHandT >= 0 && t - lastHandT >= cfg.idleAfterMs) cfg.idleFps else cfg.activeFps
-      holdProgress = 0f
       return out
     }
-    if (lastSeen < 0) appearedAt = t
     fpsNow = cfg.activeFps; lastSeen = t; lastHandT = t
-    val raw = HandMath.pose(f, cfg.pinchClose, cfg.pinchOpen, pinched, stable, !cfg.pointer)
-    // A single misread frame must not change mode: a new pose needs two frames in a row.
-    if (stable == null || raw == stable || raw == candidate) stable = raw
-    candidate = raw
-    val pose = stable ?: raw
-    lastPose = pose; pinched = pose == Pose.PINCH
+    val now = HandMath.size(f)
+    size = if (size == 0f) now else size + (now - size) * 0.3f
     val (px, py) = HandMath.palm(f)
-    traj.addLast(Triple(t, px, py))
-    while (traj.isNotEmpty() && t - traj.first().first > cfg.swipeMaxMs) traj.removeFirst()
-    val isTouch = pose == Pose.PINCH_MIDDLE || pose == Pose.PINCH_RING || pose == Pose.PINCH_PINKY || (pose == Pose.PINCH && !cfg.pointer)
-    if (!isTouch) touchPose = null
-    if (isTouch) {
-      ptr.release(); traj.clear(); unlatch()
-      if (touchPose != pose) { touchPose = pose; touchSince = t; touched = false }
-      if (!touched && t - touchSince >= cfg.touchMs && t - lastTouch >= cfg.cooldownMs) { out.add(Ev.Touch(pose)); touched = true; lastTouch = t }
-    } else when (pose) {
-      Pose.INDEX -> { if (cfg.pointer) out.addAll(ptr.move(t, f.lm[8].x, f.lm[8].y)) else ptr.release(); traj.clear(); unlatch() }
-      Pose.TWO -> { out.addAll(ptr.scroll(t, py)); traj.clear(); unlatch() }
-      Pose.PINCH -> { out.addAll(ptr.pinch(t)); traj.clear(); unlatch() }
-      else -> {
-        ptr.release()
-        if (pose == Pose.PALM && t - lastTouch < 2500) { heldPose = Pose.PALM; latched = true }
-        val vel = velocity(t)
-        if (pose == Pose.PALM || pose == Pose.FIST || pose == Pose.THUMB_UP || pose == Pose.THUMB_DOWN) {
-          if (heldPose != pose) { heldPose = pose; heldSince = t; latched = false }
-          val need = if (pose == Pose.PALM) cfg.palmHoldMs else cfg.holdMs
-          holdProgress = ((t - heldSince).toFloat() / need).coerceIn(0f, 1f)
-          if (!latched && t - heldSince >= need && vel <= cfg.holdMaxVel && t - lastHoldFire >= cfg.cooldownMs) {
-            out.add(Ev.Hold(pose)); latched = true; lastHoldFire = t
-          }
-        } else { heldPose = null; latched = false; holdProgress = 0f }
-        // Judge the hand only on frames that agree with the settled pose, so one misread frame keeps the swipe alive.
-        if (raw == pose && pose != Pose.PALM && HandMath.fingers(f).count { it } < 3) traj.clear()
-        if (t - appearedAt < cfg.warmupMs) traj.clear()
-        if (traj.size >= 3) {
-          val (t0, x0, y0) = traj.first()
-          val dx = px - x0; val dy = py - y0; val dt = (t - t0) / 1000f
-          if (dt > 0.05f) {
-            val ax = abs(dx); val ay = abs(dy); var d: Dir? = null
-            if (ax >= cfg.swipeMinDist && ax >= ay * cfg.axisDom && ax / dt >= cfg.swipeMinVel) d = if (dx > 0) Dir.RIGHT else Dir.LEFT
-            else if (ay >= cfg.swipeMinDist && ay >= ax * cfg.axisDom && ay / dt >= cfg.swipeMinVel) d = if (dy > 0) Dir.DOWN else Dir.UP
-            if (d != null && t - lastSwipeFire >= cfg.cooldownMs && !suppressed(d, t)) {
-              out.add(Ev.Swipe(d)); lastSwipeFire = t; lastSwipe = d; lastSwipeT = t; traj.clear()
-            }
-          }
+    track(Sample(t, px * f.aspect, py))
+
+    val contact = touching(f)
+    val raw = classify(f, contact)
+    if (raw == mode) { candidate = null; candCount = 0 }
+    else {
+      if (raw != candidate) { candidate = raw; candSince = t; candCount = 0 }
+      candCount++
+      // Motion blur makes an open hand unreadable for a moment: do not drop a swipe for that.
+      val enough = when {
+        mode == null -> true
+        mode == Pose.OPEN && raw == Pose.OTHER -> t - candSince >= 200
+        mode == Pose.OPEN -> candCount >= 3
+        else -> candCount >= 2
+      }
+      if (enough) switchMode(raw, t, out)
+    }
+    val m = mode ?: return out
+    lastPose = m
+    val settling = candidate != null
+    val speed = speed(t)
+    val still = speed < maxOf(0.25f, 1.4f * size)
+
+    when (m) {
+      Pose.INDEX -> if (cfg.pointer) cursor(t, f, contact, settling, out)
+      Pose.TWO -> if (!settling) out.addAll(ptr.scroll(t, py))
+      Pose.PINCH, Pose.PINCH_MIDDLE, Pose.PINCH_RING, Pose.PINCH_PINKY ->
+        if (!settling && !fired && still && t - modeSince >= cfg.touchMs && t - lastCommand >= cfg.cooldownMs) {
+          out.add(Ev.Touch(m)); fired = true; lastCommand = t
+        }
+      Pose.FIST, Pose.THUMB_UP, Pose.THUMB_DOWN -> if (!fired) {
+        holdProgress = ((t - modeSince).toFloat() / cfg.holdMs).coerceIn(0f, 1f)
+        if (!settling && still && t - modeSince >= cfg.holdMs && t - lastCommand >= cfg.cooldownMs) {
+          out.add(Ev.Hold(m)); fired = true; lastCommand = t; holdProgress = 0f
         }
       }
+      Pose.OPEN -> swipe(t, speed, out)
+      Pose.OTHER -> {}
     }
     return out
   }
-  private fun velocity(t: Long): Float {
-    if (traj.size < 2) return 0f
-    val (t0, x0, y0) = traj.first(); val (t1, x1, y1) = traj.last()
-    val dt = (t1 - t0) / 1000f; if (dt <= 0f) return 0f
-    return HandMath.dist(Lm(x0, y0), Lm(x1, y1)) / dt
+
+  private fun track(s: Sample) {
+    val last = hist.lastOrNull()
+    // A jump no real hand can make means tracking was re-acquired somewhere else.
+    if (last != null && hypot(s.x - last.x, s.y - last.y) > maxOf(0.3f, 2.5f * size)) { hist.clear(); ready = false }
+    hist.addLast(s)
+    while (hist.isNotEmpty() && s.t - hist.first().t > 500) hist.removeFirst()
   }
-  private fun suppressed(d: Dir, t: Long): Boolean {
-    val l = lastSwipe ?: return false
-    if (t - lastSwipeT > cfg.oppSuppressMs) return false
-    return (l == Dir.LEFT && d == Dir.RIGHT) || (l == Dir.RIGHT && d == Dir.LEFT) ||
-      (l == Dir.UP && d == Dir.DOWN) || (l == Dir.DOWN && d == Dir.UP)
+
+  /** Speed over the last ~100 ms, which cancels landmark jitter. */
+  private fun speed(t: Long): Float {
+    val last = hist.lastOrNull() ?: return 0f
+    val first = hist.lastOrNull { t - it.t >= 100 } ?: hist.firstOrNull() ?: return 0f
+    val dt = (last.t - first.t) / 1000f
+    return if (dt <= 0f) 0f else hypot(last.x - first.x, last.y - first.y) / dt
   }
-  private fun unlatch() { heldPose = null; latched = false; holdProgress = 0f }
-  private fun softReset() { traj.clear(); heldPose = null; latched = false; pinched = false; touchPose = null; stable = null; candidate = null; ptr.reset(); lastSeen = -1; lastPose = null }
+
+  /** Thumb tip on index tip, with hysteresis. A closing fist is not a click. */
+  private fun touching(f: HandFrame): Boolean {
+    if (!cfg.pointer || mode != Pose.INDEX) return false
+    val d = HandMath.pinchDist(f)
+    if (d >= (if (pinching) cfg.pinchOpen else cfg.pinchClose)) return false
+    return pinching || HandMath.indexReaches(f)
+  }
+
+  private fun classify(f: HandFrame, contact: Boolean): Pose {
+    // While clicking, the bent index must not be read as another gesture.
+    if (cfg.pointer && mode == Pose.INDEX && (contact || pinching || (HandMath.pinchDist(f) < 0.8f && HandMath.indexReaches(f)))) return Pose.INDEX
+    val p = HandMath.pose(f, cfg.pinchClose, cfg.pinchOpen, mode == Pose.PINCH, mode, !cfg.pointer)
+    return when {
+      p == Pose.OPEN -> p
+      p == Pose.INDEX -> if (cfg.pointer) p else Pose.OTHER
+      p == Pose.PINCH && cfg.pointer -> Pose.OTHER
+      cfg.extras -> p
+      else -> Pose.OTHER
+    }
+  }
+
+  private fun switchMode(to: Pose, t: Long, out: MutableList<Ev>) {
+    if (ptr.visible) out.add(Ev.PointerEnd)
+    ptr.release()
+    pinching = false; contactCount = 0; openCount = 0
+    fired = false; holdProgress = 0f
+    ready = false; restSince = -1
+    mode = to; modeSince = candSince
+    candidate = null; candCount = 0
+  }
+
+  private fun cursor(t: Long, f: HandFrame, contact: Boolean, settling: Boolean, out: MutableList<Ev>) {
+    if (pinching) {
+      openCount = if (contact) 0 else openCount + 1
+      if (openCount >= 2) { pinching = false; releasedAt = t }
+      out.add(ptr.current())
+      return
+    }
+    if (contact && ptr.visible) {
+      contactCount++
+      // A clear touch clicks at once; a borderline one needs a second frame.
+      if (contactCount >= 2 || HandMath.pinchDist(f) < cfg.pinchClose * 0.85f) {
+        val (x, y) = ptr.positionBefore(t)
+        ptr.pin(x, y); pinching = true; contactCount = 0; openCount = 0
+        out.add(ptr.current()); out.add(Ev.Click(x, y))
+      } else out.add(ptr.current())
+      return
+    }
+    contactCount = 0
+    if (ptr.visible && (settling || t - releasedAt < 120)) out.add(ptr.current())
+    else if (!settling) out.addAll(ptr.move(t, f.lm[8].x, f.lm[8].y))
+  }
+
+  private fun swipe(t: Long, speed: Float, out: MutableList<Ev>) {
+    val cur = hist.lastOrNull() ?: return
+    if (!ready) {
+      // Ready position: the hand has to be (nearly) still before a movement counts.
+      if (speed < maxOf(0.14f, 0.8f * size)) {
+        if (restSince < 0) restSince = t
+        if (t - restSince >= cfg.restMs && t - lastCommand >= cfg.cooldownMs) { ready = true; hist.clear(); hist.addLast(cur) }
+      } else restSince = -1
+      return
+    }
+    val need = (cfg.swipeSize * size).coerceIn(cfg.swipeMin, cfg.swipeMax)
+    for (i in 0 until hist.size - 1) {
+      val s = hist[i]
+      val dt = (t - s.t) / 1000f
+      if (t - s.t > cfg.swipeMaxMs || dt <= 0f) continue
+      val dx = cur.x - s.x; val dy = cur.y - s.y
+      val ax = abs(dx); val ay = abs(dy)
+      val major = maxOf(ax, ay)
+      if (major < need || major / dt < maxOf(0.22f, need * 1.8f)) continue
+      var path = 0f
+      for (j in i until hist.size - 1) path += hypot(hist[j + 1].x - hist[j].x, hist[j + 1].y - hist[j].y)
+      if (hypot(dx, dy) < path * cfg.straight) continue
+      if (major < minOf(ax, ay) * cfg.axisDom) {
+        // Clearly diagonal: refuse to guess a direction.
+        if (hypot(dx, dy) >= need * 1.8f) { ready = false; restSince = -1 }
+        continue
+      }
+      val d = if (ax > ay) { if (dx > 0) Dir.RIGHT else Dir.LEFT } else { if (dy > 0) Dir.DOWN else Dir.UP }
+      ready = false; restSince = -1
+      // The hand coming back is not a command.
+      if (lastSwipe == opposite(d) && t - lastSwipeT < cfg.oppSuppressMs) return
+      lastSwipe = d; lastSwipeT = t; lastCommand = t
+      out.add(Ev.Swipe(d))
+      return
+    }
+  }
+
+  private fun opposite(d: Dir) = when (d) { Dir.UP -> Dir.DOWN; Dir.DOWN -> Dir.UP; Dir.LEFT -> Dir.RIGHT; Dir.RIGHT -> Dir.LEFT }
+
+  private fun softReset() {
+    hist.clear(); ptr.reset()
+    mode = null; candidate = null; candCount = 0; size = 0f
+    ready = false; restSince = -1; fired = false; holdProgress = 0f
+    pinching = false; contactCount = 0; openCount = 0
+    lastSeen = -1; lastPose = null
+  }
 }

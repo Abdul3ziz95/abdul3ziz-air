@@ -61,8 +61,9 @@ class BubbleView(private val ctx: Context) : View(ctx) {
     this.paused = paused
     invalidate()
   }
+  private val hideGesture = Runnable { shown = null; invalidate() }
   fun setGesture(g: String) {
-    if (g.isNotEmpty()) { shown = g; invalidate(); postDelayed({ shown = null; invalidate() }, 900) }
+    if (g.isNotEmpty()) { removeCallbacks(hideGesture); shown = g; invalidate(); postDelayed(hideGesture, 600) }
   }
   private fun drawArt(canvas: Canvas) {
     val scale = sizePx * 0.66f / 100f
@@ -114,7 +115,8 @@ class BubbleView(private val ctx: Context) : View(ctx) {
   }
 }
 
-class CursorView(ctx: Context) : View(ctx) {
+class CursorView(ctx: Context, private val screen: () -> Pair<Int, Int>) : View(ctx) {
+  private val origin = IntArray(2)
   private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#43A047") }
   private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 5f; color = Color.WHITE }
   private val flashP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 6f; color = Color.parseColor("#FFC107") }
@@ -125,7 +127,10 @@ class CursorView(ctx: Context) : View(ctx) {
   override fun onDraw(canvas: Canvas) {
     val p = pos ?: return
     if (!p.third) return
-    val x = p.first * width; val y = p.second * height
+    // Drawn in screen coordinates, the same ones the click uses, whatever the status bar or notch.
+    getLocationOnScreen(origin)
+    val (sw, sh) = screen()
+    val x = p.first * sw - origin[0]; val y = p.second * sh - origin[1]
     val u = resources.displayMetrics.density
     ring.strokeWidth = 2.5f * u; flashP.strokeWidth = 4f * u
     canvas.drawCircle(x, y, 7f * u, dot)

@@ -5,7 +5,9 @@ import kotlin.math.hypot
 
 object HandMath {
   fun dist(a: Lm, b: Lm) = hypot(a.x - b.x, a.y - b.y)
-  fun size(f: HandFrame) = dist(f.lm[0], f.lm[9]).coerceAtLeast(1e-4f)
+  private fun flat(a: Lm, b: Lm, aspect: Float) = hypot((a.x - b.x) * aspect, a.y - b.y)
+  /** Visible hand size. The knuckle width covers for a palm tilted toward the camera. */
+  fun size(f: HandFrame) = maxOf(flat(f.lm[0], f.lm[9], f.aspect), 1.25f * flat(f.lm[5], f.lm[17], f.aspect)).coerceAtLeast(1e-4f)
   fun palm(f: HandFrame): Pair<Float, Float> {
     var x = 0f; var y = 0f
     for (i in intArrayOf(0, 5, 9, 13, 17)) { x += f.lm[i].x; y += f.lm[i].y }
@@ -18,6 +20,11 @@ object HandMath {
   fun fingers(f: HandFrame) = booleanArrayOf(ext(f, 8, 6), ext(f, 12, 10), ext(f, 16, 14), ext(f, 20, 18))
   fun thumbExt(f: HandFrame) = shape(f).let { d3(it[4], it[17]) > d3(it[3], it[17]) * 1.05f }
   fun pinchDist(f: HandFrame) = shape(f).let { d3(it[4], it[8]) / shapeSize(f) }
+  fun indexReaches(f: HandFrame): Boolean {
+    val p = shape(f); val n = shapeSize(f)
+    // The index must still be out in front, and the thumb on it rather than on the middle finger.
+    return d3(p[8], p[0]) / n >= 0.9f && d3(p[4], p[12]) > d3(p[4], p[8]) * 1.1f
+  }
   private val TOUCH = arrayOf(Pose.PINCH, Pose.PINCH_MIDDLE, Pose.PINCH_RING, Pose.PINCH_PINKY)
   private val TIPS = intArrayOf(8, 12, 16, 20)
   /** The finger the thumb is touching, or null. A fist is rejected by asking for two other open fingers. */
@@ -42,7 +49,7 @@ object HandMath {
     touch(f, close, open, wasPinched, was, strictIndex)?.let { return it }
     if (e[0] && e[1] && !e[2] && !e[3]) return Pose.TWO
     if (e[0] && !e[1] && !e[2] && !e[3]) return Pose.INDEX
-    if (n == 4 && thumbExt(f)) return Pose.PALM
+    if (n >= 3) return Pose.OPEN
     if (n == 0 && thumbExt(f)) {
       val p = shape(f); val dy = p[0].y - p[4].y
       if (abs(dy) > shapeSize(f) * 0.9f) return if (dy > 0) Pose.THUMB_UP else Pose.THUMB_DOWN

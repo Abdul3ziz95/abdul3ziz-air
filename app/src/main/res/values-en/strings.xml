@@ -128,18 +128,16 @@
   <string name="g_swipe_down">Move hand down</string>
   <string name="g_swipe_left">Move hand left</string>
   <string name="g_swipe_right">Move hand right</string>
-  <string name="g_palm">Open palm</string>
   <string name="g_fist">Closed fist</string>
   <string name="g_thumb_up">Thumbs up</string>
   <string name="g_thumb_down">Thumbs down</string>
   <string name="g_index">Index finger point</string>
   <string name="g_two">Two fingers</string>
   <string name="g_pinch">Index finger</string>
-  <string name="gd_swipe_up">Swipe your hand upward quickly.</string>
-  <string name="gd_swipe_down">Swipe your hand downward quickly.</string>
-  <string name="gd_swipe_left">Swipe your hand horizontally left.</string>
-  <string name="gd_swipe_right">Swipe your hand horizontally right.</string>
-  <string name="gd_palm">Open your palm and hold it for one second.</string>
+  <string name="gd_swipe_up">Rest your open hand for a moment, then move it up.</string>
+  <string name="gd_swipe_down">Rest your open hand for a moment, then move it down.</string>
+  <string name="gd_swipe_left">Rest your open hand for a moment, then move it left.</string>
+  <string name="gd_swipe_right">Rest your open hand for a moment, then move it right.</string>
   <string name="gd_fist">Close your fist and hold ~0.5s.</string>
   <string name="gd_thumb_up">Raise thumb with other fingers curled.</string>
   <string name="gd_thumb_down">Lower thumb with other fingers curled.</string>
@@ -188,7 +186,7 @@
   <string name="tour_does">Does:</string>
   <string name="tour_try">Try it now</string>
   <string name="tour_try_face">Look at the camera and open your mouth</string>
-  <string name="tour_show_hand">Raise your hand in front of the camera</string>
+  <string name="tour_show_hand">Raise your left hand in front of the front camera</string>
   <string name="tour_done_ok">✓ Recognised</string>
   <string name="tour_need_cam">Grant the camera permission to try</string>
   <string name="tour_buttons">Buttons and settings</string>
@@ -202,7 +200,6 @@
   <string name="tour_touch_pinky">Play / pause</string>
   <string name="tour_swipe_up">Next video</string>
   <string name="tour_swipe_down">Previous video</string>
-  <string name="tour_palm">Pause (hold one second)</string>
   <string name="tour_fist">Play</string>
   <string name="tour_thumb_up">Volume up</string>
   <string name="tour_thumb_down">Volume down</string>
@@ -213,7 +210,7 @@
   <string name="gd_click_off">Turn the cursor on: the index finger moves it and a thumb touch clicks.</string>
   <string name="test_tip">Keep your hand 30 to 60 cm from the camera in good light.</string>
   <string name="hand_found_long">Your hand is in view</string>
-  <string name="hand_show">Raise your hand in front of the camera</string>
+  <string name="hand_show">Raise your left hand in front of the camera</string>
   <string name="duration_title">Run for</string>
   <string name="dur_30">30 minutes</string>
   <string name="dur_60">1 hour</string>
@@ -228,4 +225,11 @@
   <string name="tour_index">Move the cursor</string>
   <string name="tour_click">Click at the cursor</string>
   <string name="tour_two">Scroll (move two fingers up and down)</string>
+  <string name="g_none">—</string>
+  <string name="use_left">Use your left hand (the right one is ignored)</string>
+  <string name="left_found">Left hand detected</string>
+  <string name="right_ignored">Right hand (ignored)</string>
+  <string name="log_auto">The log is erased automatically every 5 minutes.</string>
+  <string name="extras_enable">Extra gestures (finger touches, fist, thumbs, two fingers)</string>
+  <string name="swap_hand">Left hand not picked up: swap hand detection</string>
 </resources>

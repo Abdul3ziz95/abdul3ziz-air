@@ -75,7 +75,7 @@ private val CONNECTIONS = listOf(0 to 1, 1 to 2, 2 to 3, 3 to 4, 0 to 5, 5 to 6,
 fun Debug() {
   val ctx = LocalContext.current
   val frame by Bus.frame.collectAsState(); val fps by Bus.fps.collectAsState()
-  val cam by Bus.camState.collectAsState(); val hand by Bus.hand.collectAsState()
+  val cam by Bus.camState.collectAsState(); val hand by Bus.hand.collectAsState(); val other by Bus.otherHand.collectAsState()
   DisposableEffect(Unit) { Bus.debugOpen.value = true; onDispose { Bus.debugOpen.value = false; Bus.previewProvider.value = null } }
   Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
     Text(stringResource(R.string.debug_title), style = MaterialTheme.typography.titleLarge)
@@ -93,13 +93,16 @@ fun Debug() {
     Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
       Column(Modifier.padding(12.dp)) {
         StatusRow(stringResource(R.string.cam_state), locKey("cam_" + cam))
-        StatusRow(stringResource(R.string.hand_state), stringResource(if (hand) R.string.hand_found else R.string.hand_none), hand)
+        StatusRow(stringResource(R.string.hand_state), stringResource(if (hand) R.string.left_found else if (other) R.string.right_ignored else R.string.hand_none), hand)
         StatusRow("FPS", fps.toString())
       }
     }
     Text(stringResource(R.string.test_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
   }
 }
+
+/** What stays when the extra gestures are switched off. */
+private val BASIC = setOf(GestureId.SWIPE_UP, GestureId.SWIPE_DOWN, GestureId.SWIPE_LEFT, GestureId.SWIPE_RIGHT, GestureId.INDEX, GestureId.PINCH, GestureId.FACE)
 
 @Composable
 fun Gestures() {
@@ -121,7 +124,7 @@ fun Gestures() {
           Switch(checked = s.cursorOn, onCheckedChange = { on -> scope.launch { App.store.setSettings(s.copy(cursorOn = on)) } })
         }
       }
-      items(GestureId.entries.toList()) { g ->
+      items(GestureId.entries.filter { s.extrasOn || it in BASIC }) { g ->
         val cur = prof.map[g.name] ?: Defaults.map[g.name] ?: "NONE"
         var exp by remember(g, safeSel) { mutableStateOf(false) }
         GestureCard(g.name, locKey("g_" + g.name.lowercase()), locKey("gd_" + g.name.lowercase())) {
@@ -185,6 +188,7 @@ fun LogScreen() {
       TextButton(onClick = { EventLog.clear() }) { Text(stringResource(R.string.clear)) }
       TextButton(onClick = { pending = EventLog.export(); launcher.launch("aircontrol-log.json") }) { Text(stringResource(R.string.export)) }
     }
+    Text(stringResource(R.string.log_auto), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (entries.isEmpty()) Text(stringResource(R.string.no_logs), color = MaterialTheme.colorScheme.onSurfaceVariant)
     LazyColumn(Modifier.weight(1f)) {
       items(entries.reversed()) { e ->
