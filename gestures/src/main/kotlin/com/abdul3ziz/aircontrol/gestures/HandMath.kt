@@ -25,6 +25,8 @@ object HandMath {
     // The index must still be out in front, and the thumb on it rather than on the middle finger.
     return d3(p[8], p[0]) / n >= 0.9f && d3(p[4], p[12]) > d3(p[4], p[8]) * 1.1f
   }
+  /** At least two of the middle, ring and little fingers are out: an OK sign, not a pointing hand. */
+  fun othersOpen(f: HandFrame) = fingers(f).drop(1).count { it } >= 2
   private val TOUCH = arrayOf(Pose.PINCH, Pose.PINCH_MIDDLE, Pose.PINCH_RING, Pose.PINCH_PINKY)
   private val TIPS = intArrayOf(8, 12, 16, 20)
   /** The finger the thumb is touching, or null. A fist is rejected by asking for two other open fingers. */
@@ -35,7 +37,7 @@ object HandMath {
     for (i in 0..3) {
       val h = was == TOUCH[i] || (i == 0 && wasPinched && (was == null || was !in TOUCH))
       if (d[i] >= (if (h) open else close) || (best >= 0 && d[i] >= d[best])) continue
-      if (d3(p[TIPS[i]], p[0]) / size < (if (i == 0) 0.9f else 0.75f)) continue
+      if (d3(p[TIPS[i]], p[0]) / size < 0.75f) continue
       if ((i != 0 || strictIndex) && (0..3).count { it != i && e[it] } < 2) continue
       best = i; held = h
     }

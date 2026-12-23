@@ -37,6 +37,7 @@ class AirAccessibility : AccessibilityService() {
   private var lang = "ar"
   private var lastSettings: Settings? = null
   private val handler = Handler(Looper.getMainLooper())
+  private var capturing = false
   override fun onServiceConnected() {
     instance = this; Bus.a11y.value = true
     wm = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -71,7 +72,7 @@ class AirAccessibility : AccessibilityService() {
     }
   }
   private fun updateVis(s: Settings?) {
-    val show = (s?.bubbleOn ?: lastSettings?.bubbleOn ?: false) && !Bus.bubbleHidden.value && Bus.running.value
+    val show = (s?.bubbleOn ?: lastSettings?.bubbleOn ?: false) && !Bus.bubbleHidden.value && Bus.running.value && !capturing
     bubble?.visibility = if (show) android.view.View.VISIBLE else android.view.View.GONE
   }
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -139,10 +140,19 @@ class AirAccessibility : AccessibilityService() {
       ActionId.HOME -> GLOBAL_ACTION_HOME
       ActionId.RECENTS -> GLOBAL_ACTION_RECENTS
       ActionId.NOTIFS -> GLOBAL_ACTION_NOTIFICATIONS
-      ActionId.SCREENSHOT -> if (Build.VERSION.SDK_INT >= 30) GLOBAL_ACTION_TAKE_SCREENSHOT else { toast(Loc.wrap(this, lang).getString(R.string.needs_android11)); return }
+      ActionId.SCREENSHOT -> { if (Build.VERSION.SDK_INT >= 30) screenshot() else toast(Loc.wrap(this, lang).getString(R.string.needs_android11)); return }
       else -> return
     }
     performGlobalAction(code)
+  }
+  /** Takes the floating button and cursor off the screen so they are not in the picture. */
+  private fun screenshot() {
+    if (capturing) return
+    capturing = true
+    updateVis(null); cursor?.visibility = android.view.View.INVISIBLE
+    // Give the system a few frames to redraw without them before capturing.
+    handler.postDelayed({ performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT) }, 180)
+    handler.postDelayed({ capturing = false; updateVis(null); cursor?.visibility = android.view.View.VISIBLE }, 1100)
   }
   fun haptic() { bubble?.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
   fun openApp() { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

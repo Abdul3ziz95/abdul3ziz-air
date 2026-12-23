@@ -102,7 +102,7 @@ fun Debug() {
 }
 
 /** What stays when the extra gestures are switched off. */
-private val BASIC = setOf(GestureId.SWIPE_UP, GestureId.SWIPE_DOWN, GestureId.SWIPE_LEFT, GestureId.SWIPE_RIGHT, GestureId.INDEX, GestureId.PINCH, GestureId.FACE)
+private val BASIC = setOf(GestureId.SWIPE_UP, GestureId.SWIPE_DOWN, GestureId.SWIPE_LEFT, GestureId.SWIPE_RIGHT, GestureId.INDEX, GestureId.FACE)
 
 @Composable
 fun Gestures() {

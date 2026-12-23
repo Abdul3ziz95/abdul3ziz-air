@@ -97,6 +97,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   /** Thumb tip on index tip, with hysteresis. A closing fist is not a click. */
   private fun touching(f: HandFrame): Boolean {
     if (!cfg.pointer || mode != Pose.INDEX) return false
+    if (!pinching && HandMath.othersOpen(f)) return false
     val d = HandMath.pinchDist(f)
     if (d >= (if (pinching) cfg.pinchOpen else cfg.pinchClose)) return false
     return pinching || HandMath.indexReaches(f)
@@ -104,12 +105,12 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
 
   private fun classify(f: HandFrame, contact: Boolean): Pose {
     // While clicking, the bent index must not be read as another gesture.
-    if (cfg.pointer && mode == Pose.INDEX && (contact || pinching || (HandMath.pinchDist(f) < 0.8f && HandMath.indexReaches(f)))) return Pose.INDEX
-    val p = HandMath.pose(f, cfg.pinchClose, cfg.pinchOpen, mode == Pose.PINCH, mode, !cfg.pointer)
+    if (cfg.pointer && mode == Pose.INDEX && (contact || pinching ||
+        (HandMath.pinchDist(f) < 0.8f && HandMath.indexReaches(f) && !HandMath.othersOpen(f)))) return Pose.INDEX
+    val p = HandMath.pose(f, cfg.pinchClose, cfg.pinchOpen, mode == Pose.PINCH, mode, true)
     return when {
       p == Pose.OPEN -> p
       p == Pose.INDEX -> if (cfg.pointer) p else Pose.OTHER
-      p == Pose.PINCH && cfg.pointer -> Pose.OTHER
       cfg.extras -> p
       else -> Pose.OTHER
     }

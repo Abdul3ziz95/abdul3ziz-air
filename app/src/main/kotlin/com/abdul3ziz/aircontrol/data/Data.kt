@@ -24,7 +24,7 @@ object Defaults {
   val map = mapOf(
     "FACE" to "NEXT_VIDEO", "TOUCH_MIDDLE" to "PREV_VIDEO", "TOUCH_RING" to "LIKE", "TOUCH_PINKY" to "TOGGLE_PLAY",
     "SWIPE_UP" to "NEXT_VIDEO", "SWIPE_DOWN" to "PREV_VIDEO", "SWIPE_LEFT" to "SWIPE_LEFT", "SWIPE_RIGHT" to "SWIPE_RIGHT",
-    "FIST" to "PLAY", "THUMB_UP" to "VOL_UP", "THUMB_DOWN" to "VOL_DOWN",
+    "FIST" to "SCREENSHOT", "THUMB_UP" to "VOL_UP", "THUMB_DOWN" to "VOL_DOWN",
     "INDEX" to "CURSOR", "TWO" to "SCROLL", "PINCH" to "NEXT_VIDEO")
   fun profiles() = listOf(
     Profile("tiktok", "TikTok", listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill"), map),

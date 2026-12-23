@@ -115,6 +115,18 @@ class EngineTest {
       assertEquals(listOf<Ev>(Ev.Touch(poses[i])), out)
     }
   }
+  @Test fun okSignStillWorksWithTheCursorOn() {
+    val e = GestureEngine(GestureConfig(pointer = true)); val out = mutableListOf<Ev>()
+    for (n in 0..30) out.addAll(e.update(n * 33L, touching(0)))
+    assertEquals(listOf<Ev>(Ev.Touch(Pose.PINCH)), out)
+  }
+  @Test fun okSignAfterPointingIsAGestureNotAClick() {
+    val r = cursorRig().hold(300, "index"); r.out.clear()
+    for (n in 0..30) r.out.addAll(r.e.update(r.t + n * 33L, touching(0)))
+    assertEquals(1, r.out.count { it == Ev.Touch(Pose.PINCH) })
+    assertFalse(r.out.any { it is Ev.Click })
+    assertEquals(1, r.out.count { it == Ev.PointerEnd })
+  }
   @Test fun cursorFollowsTheIndex() {
     val r = cursorRig().hold(300, "index")
     val a = r.out.filterIsInstance<Ev.Pointer>().last()

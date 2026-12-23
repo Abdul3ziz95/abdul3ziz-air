@@ -200,13 +200,13 @@
   <string name="tour_touch_pinky">Play / pause</string>
   <string name="tour_swipe_up">Next video</string>
   <string name="tour_swipe_down">Previous video</string>
-  <string name="tour_fist">Play</string>
+  <string name="tour_fist">Screenshot</string>
   <string name="tour_thumb_up">Volume up</string>
   <string name="tour_thumb_down">Volume down</string>
   <string name="all_apps">All apps</string>
   <string name="apply_to">Apply to</string>
   <string name="g_click">Cursor click</string>
-  <string name="gd_click">Move the cursor with your index finger, then touch it with your thumb to click. While the cursor is on, an index pinch clicks.</string>
+  <string name="gd_click">Point with your index (other fingers folded) to move the cursor, then touch it with your thumb to click.</string>
   <string name="gd_click_off">Turn the cursor on: the index finger moves it and a thumb touch clicks.</string>
   <string name="test_tip">Keep your hand 30 to 60 cm from the camera in good light.</string>
   <string name="hand_found_long">Your hand is in view</string>
