@@ -153,6 +153,40 @@ class EngineTest {
     for (i in 0..8) out.addAll(e.update(i * 40L, hand(0.2f + i * 0.035f, 0.5f, pose = if (i == 3) "index" else "three")))
     assertTrue(out.any { it is Ev.Swipe && it.d == Dir.RIGHT })
   }
+  private fun touching(finger: Int): HandFrame {
+    val f = hand(0.5f, 0.5f, pose = "palm"); val lm = f.lm.toMutableList(); val tip = 8 + finger * 4
+    lm[tip] = Lm(lm[tip].x, 0.45f); lm[4] = Lm(lm[tip].x + 0.01f, 0.455f)
+    return f.copy(lm = lm)
+  }
+  @Test fun eachFingerTouchFiresOnce() {
+    val poses = listOf(Pose.PINCH, Pose.PINCH_MIDDLE, Pose.PINCH_RING, Pose.PINCH_PINKY)
+    for (i in 0..3) {
+      val e = GestureEngine(GestureConfig(pointer = false)); val out = mutableListOf<Ev>()
+      for (n in 0..30) out.addAll(e.update(n * 40L, touching(i)))
+      assertEquals(listOf<Ev>(Ev.Touch(poses[i])), out)
+    }
+  }
+  @Test fun openHandAfterTouchDoesNotPause() {
+    val e = GestureEngine(GestureConfig(pointer = false))
+    for (n in 0..10) e.update(n * 40L, touching(1))
+    assertTrue(feed(e, "palm", 0.5f, 0.5f, 440, 1500).none { it is Ev.Hold })
+  }
+  @Test fun fistIsNotATouch() {
+    val e = GestureEngine(GestureConfig(pointer = false))
+    assertTrue(feed(e, "fist", 0.5f, 0.5f, 0, 1500).none { it is Ev.Touch })
+  }
+  @Test fun indexDoesNotMoveCursorWhenPointerOff() {
+    val e = GestureEngine(GestureConfig(pointer = false))
+    assertTrue(feed(e, "index", 0.5f, 0.5f, 0, 500).none { it is Ev.Pointer })
+  }
+  @Test fun mouthFiresOnceUntilClosed() {
+    val m = MouthTrigger(); var n = 0
+    for (i in 0..50) if (m.update(i * 100L, 0.8f)) n++
+    assertEquals(1, n)
+    m.update(5200, 0.1f)
+    for (i in 53..60) if (m.update(i * 100L, 0.8f)) n++
+    assertEquals(2, n)
+  }
   @Test fun poseClassification() {
     assertEquals(Pose.PALM, HandMath.pose(hand(0.5f, 0.5f, pose = "palm"), 0.3f, 0.45f, false))
     assertEquals(Pose.FIST, HandMath.pose(hand(0.5f, 0.5f, pose = "fist"), 0.3f, 0.45f, false))

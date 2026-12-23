@@ -186,15 +186,19 @@ fun SettingsScreen(go: (String) -> Unit) {
     DropRow(stringResource(R.string.handedness), listOf("any" to stringResource(R.string.any_hand), "right" to stringResource(R.string.right_hand), "left" to stringResource(R.string.left_hand)), s.hand) { up { x -> x.copy(hand = it) } }
     SliderRow(stringResource(R.string.hand_min), s.handMin, 0.04f..0.15f, 10, { "%.2f".format(it) }) { v -> up { x -> x.copy(handMin = v) } }
     SliderRow(stringResource(R.string.hand_max), s.handMax, 0.3f..0.7f, 7, { "%.2f".format(it) }) { v -> up { x -> x.copy(handMax = v) } }
+    Section(stringResource(R.string.face_sec))
+    SwitchRow(stringResource(R.string.face_enable), s.faceOn) { up { x -> x.copy(faceOn = it) } }
     Section(stringResource(R.string.cursor_sec))
+    SwitchRow(stringResource(R.string.cursor_enable), s.cursorOn) { up { x -> x.copy(cursorOn = it) } }
     SliderRow(stringResource(R.string.dead_zone), s.deadZone, 0.002f..0.02f, 17, { "%.3f".format(it) }) { v -> up { x -> x.copy(deadZone = v) } }
     SliderRow(stringResource(R.string.smoothing), s.cursorMc, 0.5f..2f, 14, { "%.1f".format(it) }) { v -> up { x -> x.copy(cursorMc = v) } }
     SliderRow(stringResource(R.string.scroll_step), s.scrollStep, 0.04f..0.12f, 7, { "%.2f".format(it) }) { v -> up { x -> x.copy(scrollStep = v) } }
     Section(stringResource(R.string.bubble_sec))
-    SwitchRow(stringResource(R.string.bubble_enable), s.bubble) { up { x -> x.copy(bubble = it) } }
+    SwitchRow(stringResource(R.string.bubble_enable), s.bubbleOn) { Bus.bubbleHidden.value = false; up { x -> x.copy(bubbleOn = it) } }
     SliderRow(stringResource(R.string.bubble_size), s.bubbleSize.toFloat(), 40f..96f, 13, { it.toInt().toString() + "dp" }) { v -> up { x -> x.copy(bubbleSize = v.toInt()) } }
     SliderRow(stringResource(R.string.bubble_alpha), s.bubbleAlpha, 0.3f..1f, 13, { "%.1f".format(it) }) { v -> up { x -> x.copy(bubbleAlpha = v) } }
     Section(stringResource(R.string.more))
+    OutlinedButton(onClick = { up { x -> x.copy(tourDone = false) } }, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) { Text(stringResource(R.string.tour_again)) }
     OutlinedButton(onClick = { go("privacy") }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.privacy_title)) }
     OutlinedButton(onClick = { go("log") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.log_title)) }
     OutlinedButton(onClick = { go("about") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.about_title)) }

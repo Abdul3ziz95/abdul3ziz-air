@@ -14,17 +14,18 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
-enum class GestureId { SWIPE_UP, SWIPE_DOWN, SWIPE_LEFT, SWIPE_RIGHT, PALM, FIST, THUMB_UP, THUMB_DOWN, INDEX, TWO, PINCH }
-enum class ActionId { NEXT_VIDEO, PREV_VIDEO, SWIPE_LEFT, SWIPE_RIGHT, PAUSE, PLAY, TOGGLE_PLAY, VOL_UP, VOL_DOWN, BACK, HOME, RECENTS, NOTIFS, SCREENSHOT, TAP_CENTER, CURSOR, SCROLL, CLICK, NONE }
+enum class GestureId { FACE, PINCH, TOUCH_MIDDLE, TOUCH_RING, TOUCH_PINKY, SWIPE_UP, SWIPE_DOWN, SWIPE_LEFT, SWIPE_RIGHT, PALM, FIST, THUMB_UP, THUMB_DOWN, INDEX, TWO }
+enum class ActionId { NEXT_VIDEO, PREV_VIDEO, SWIPE_LEFT, SWIPE_RIGHT, PAUSE, PLAY, TOGGLE_PLAY, VOL_UP, VOL_DOWN, BACK, HOME, RECENTS, NOTIFS, SCREENSHOT, TAP_CENTER, CURSOR, SCROLL, CLICK, LIKE, NONE }
 
 @Serializable
 data class Profile(val id: String, val name: String, val packages: List<String> = emptyList(), val map: Map<String, String> = emptyMap(), val enabled: Boolean = true, val mediaTapFallback: Boolean = true)
 
 object Defaults {
   val map = mapOf(
+    "FACE" to "NEXT_VIDEO", "TOUCH_MIDDLE" to "PREV_VIDEO", "TOUCH_RING" to "LIKE", "TOUCH_PINKY" to "TOGGLE_PLAY",
     "SWIPE_UP" to "NEXT_VIDEO", "SWIPE_DOWN" to "PREV_VIDEO", "SWIPE_LEFT" to "SWIPE_LEFT", "SWIPE_RIGHT" to "SWIPE_RIGHT",
     "PALM" to "PAUSE", "FIST" to "PLAY", "THUMB_UP" to "VOL_UP", "THUMB_DOWN" to "VOL_DOWN",
-    "INDEX" to "CURSOR", "TWO" to "SCROLL", "PINCH" to "CLICK")
+    "INDEX" to "CURSOR", "TWO" to "SCROLL", "PINCH" to "NEXT_VIDEO")
   fun profiles() = listOf(
     Profile("tiktok", "TikTok", listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill"), map),
     Profile("instagram", "Instagram", listOf("com.instagram.android"), map),
@@ -44,7 +45,7 @@ data class Settings(
   val swipeDist: Float = 0.16f, val swipeVel: Float = 0.55f, val holdMs: Int = 500, val cooldownMs: Int = 700,
   val pinchClose: Float = 0.30f, val mirror: Boolean = true, val hand: String = "any",
   val handMin: Float = 0.06f, val handMax: Float = 0.60f, val lowLight: Boolean = false,
-  val bubble: Boolean = true, val bubbleSize: Int = 64, val bubbleAlpha: Float = 0.9f, val bubbleX: Int = 20, val bubbleY: Int = 300,
+  val bubbleOn: Boolean = false, val cursorOn: Boolean = false, val faceOn: Boolean = true, val tourDone: Boolean = false, val bubbleSize: Int = 64, val bubbleAlpha: Float = 0.9f, val bubbleX: Int = 20, val bubbleY: Int = 300,
   val deadZone: Float = 0.006f, val cursorMc: Float = 1.2f, val scrollStep: Float = 0.07f, val haptics: Boolean = true)
 
 class Store(ctx: Context) {

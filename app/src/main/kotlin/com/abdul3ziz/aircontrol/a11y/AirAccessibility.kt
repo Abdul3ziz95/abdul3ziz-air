@@ -44,6 +44,7 @@ class AirAccessibility : AccessibilityService() {
   }
   private fun addOverlays() {
     val b = BubbleView(this); bubble = b
+    b.visibility = android.view.View.GONE
     val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
       WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT)
@@ -69,7 +70,7 @@ class AirAccessibility : AccessibilityService() {
     }
   }
   private fun updateVis(s: Settings?) {
-    val show = (s?.bubble ?: lastSettings?.bubble ?: true) && !Bus.bubbleHidden.value
+    val show = (s?.bubbleOn ?: lastSettings?.bubbleOn ?: false) && !Bus.bubbleHidden.value
     bubble?.visibility = if (show) android.view.View.VISIBLE else android.view.View.GONE
   }
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -123,6 +124,13 @@ class AirAccessibility : AccessibilityService() {
   fun tap(x: Float, y: Float) {
     val (w, h) = screenSize(); val p = Path(); p.moveTo(w * x, h * y)
     dispatch(p, 60)
+  }
+  fun doubleTap(x: Float, y: Float) {
+    val (w, h) = screenSize(); val p = Path(); p.moveTo(w * x, h * y)
+    val g = GestureDescription.Builder()
+      .addStroke(GestureDescription.StrokeDescription(p, 0, 50))
+      .addStroke(GestureDescription.StrokeDescription(p, 150, 50)).build()
+    dispatchGesture(g, null, handler)
   }
   fun global(a: ActionId) {
     val code = when (a) {

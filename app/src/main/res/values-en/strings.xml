@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">Abdul3ziz Air Control</string>
+  <string name="app_name">التحكم بالإيماءات</string>
   <string name="a11y_desc">Performs the swipe, tap and scroll gestures you choose to control your phone touch-free. It does not read screen content or send any data.</string>
   <string name="tab_home">Home</string>
   <string name="tab_test">Test</string>
   <string name="tab_gestures">Gestures</string>
   <string name="tab_profiles">Profiles</string>
   <string name="tab_settings">Settings</string>
-  <string name="subtitle">Control your phone with in-air hand gestures via the front camera — no touch.</string>
+  <string name="subtitle">Control your phone with hand and face gestures via the front camera.</string>
   <string name="status">Status</string>
   <string name="running">Running</string>
   <string name="stopped">Stopped</string>
@@ -38,7 +38,7 @@
   <string name="pause">Pause</string>
   <string name="resume">Resume</string>
   <string name="a11y_needed">Enable accessibility first</string>
-  <string name="bubble_hint">Floating button: tap = pause/resume, double-tap = hide, long-press = open app, drag to move.</string>
+  <string name="bubble_hint">Cursor and floating button are off by default. Turn them on in Settings.</string>
   <string name="debug_title">Camera &amp; recognition test</string>
   <string name="pose">Pose</string>
   <string name="pinch_dist">Pinch distance</string>
@@ -112,7 +112,7 @@
   <string name="battery_why">To stop OEM battery managers from killing the background service.</string>
   <string name="privacy_note">The model is bundled in the app. The log is local and exportable. Landmark recording is optional and stores no images.</string>
   <string name="restricted_title">Restricted settings (Android 13+)</string>
-  <string name="restricted_body">Because the app is sideloaded, the accessibility toggle may be greyed out. Fix: Settings &gt; Apps &gt; Abdul3ziz Air Control &gt; menu (⋮) &gt; Allow restricted settings, then enable the service.</string>
+  <string name="restricted_body">Because the app is sideloaded, the accessibility toggle may be greyed out. Fix: Settings &gt; Apps &gt; التحكم بالإيماءات &gt; menu (⋮) &gt; Allow restricted settings, then enable the service.</string>
   <string name="open_settings">Open settings</string>
   <string name="about_title">About</string>
   <string name="about_body">Independent air control using MediaPipe Hand Landmarker and AccessibilityService. No root, fully on-device.</string>
@@ -134,7 +134,7 @@
   <string name="g_thumb_down">Thumbs down</string>
   <string name="g_index">Index finger point</string>
   <string name="g_two">Two fingers</string>
-  <string name="g_pinch">Thumb–index pinch</string>
+  <string name="g_pinch">Index finger</string>
   <string name="gd_swipe_up">Swipe your hand upward quickly.</string>
   <string name="gd_swipe_down">Swipe your hand downward quickly.</string>
   <string name="gd_swipe_left">Swipe your hand horizontally left.</string>
@@ -145,7 +145,7 @@
   <string name="gd_thumb_down">Lower thumb with other fingers curled.</string>
   <string name="gd_index">Extend only the index finger to move the cursor.</string>
   <string name="gd_two">Extend index + middle to scroll.</string>
-  <string name="gd_pinch">Bring thumb to index to click.</string>
+  <string name="gd_pinch">Touch your index tip with your thumb, other fingers open.</string>
   <string name="a_next_video">Next video</string>
   <string name="a_prev_video">Previous video</string>
   <string name="a_swipe_left">Swipe left</string>
@@ -165,4 +165,45 @@
   <string name="a_scroll">Scroll</string>
   <string name="a_click">Click</string>
   <string name="a_none">None</string>
+  <string name="g_face">Face control</string>
+  <string name="gd_face">Open your mouth briefly, then close it.</string>
+  <string name="g_touch_middle">Middle finger</string>
+  <string name="gd_touch_middle">Touch your middle tip with your thumb, other fingers open.</string>
+  <string name="g_touch_ring">Ring finger</string>
+  <string name="gd_touch_ring">Touch your ring tip with your thumb, other fingers open.</string>
+  <string name="g_touch_pinky">Little finger</string>
+  <string name="gd_touch_pinky">Touch your little finger tip with your thumb, other fingers open.</string>
+  <string name="a_like">Like</string>
+  <string name="face_sec">Face control</string>
+  <string name="face_enable">Enable face control (open mouth)</string>
+  <string name="cursor_enable">Enable cursor (index moves, pinch clicks)</string>
+  <string name="tour_again">Replay the tour</string>
+  <string name="tour_skip">Skip</string>
+  <string name="tour_next">Next</string>
+  <string name="tour_back">Back</string>
+  <string name="tour_hello">Welcome</string>
+  <string name="tour_hello_body">In two minutes you will grant permissions and try the key gestures. Nothing is executed while practising.</string>
+  <string name="tour_perms">Permissions</string>
+  <string name="tour_perms_body">Camera to see your hand, accessibility to perform actions in apps.</string>
+  <string name="tour_does">Does:</string>
+  <string name="tour_try">Try it now</string>
+  <string name="tour_try_face">Look at the camera and open your mouth</string>
+  <string name="tour_show_hand">Raise your hand in front of the camera</string>
+  <string name="tour_done_ok">✓ Recognised</string>
+  <string name="tour_need_cam">Grant the camera permission to try</string>
+  <string name="tour_buttons">Buttons and settings</string>
+  <string name="tour_buttons_body">Home: start and stop.\nTest: camera preview.\nGestures: change what each gesture does.\nSettings: sensitivity, cursor, floating button.\nNotification: stop instantly.</string>
+  <string name="tour_ready">All set</string>
+  <string name="tour_ready_body">After starting, gestures work on the home screen and in every app.</string>
+  <string name="tour_face">Next video</string>
+  <string name="tour_pinch">Next video</string>
+  <string name="tour_touch_middle">Previous video</string>
+  <string name="tour_touch_ring">Like</string>
+  <string name="tour_touch_pinky">Play / pause</string>
+  <string name="tour_swipe_up">Next video</string>
+  <string name="tour_swipe_down">Previous video</string>
+  <string name="tour_palm">Pause (hold one second)</string>
+  <string name="tour_fist">Play</string>
+  <string name="tour_thumb_up">Volume up</string>
+  <string name="tour_thumb_down">Volume down</string>
 </resources>

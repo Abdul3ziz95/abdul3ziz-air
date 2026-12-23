@@ -61,7 +61,7 @@ fun hasCam(c: Context) = ContextCompat.checkSelfPermission(c, Manifest.permissio
 fun gestureEmoji(g: GestureId) = when (g) {
   GestureId.SWIPE_UP -> "⬆"; GestureId.SWIPE_DOWN -> "⬇"; GestureId.SWIPE_LEFT -> "⬅"; GestureId.SWIPE_RIGHT -> "➡"
   GestureId.PALM -> "🖐"; GestureId.FIST -> "✊"; GestureId.THUMB_UP -> "👍"; GestureId.THUMB_DOWN -> "👎"
-  GestureId.INDEX -> "☝"; GestureId.TWO -> "✌"; GestureId.PINCH -> "🤏"
+  GestureId.INDEX -> "☝"; GestureId.TWO -> "✌"; GestureId.PINCH -> "🤏"; GestureId.TOUCH_MIDDLE, GestureId.TOUCH_RING, GestureId.TOUCH_PINKY -> "👌"; GestureId.FACE -> "😀"
 }
 
 private val CONNECTIONS = listOf(0 to 1, 1 to 2, 2 to 3, 3 to 4, 0 to 5, 5 to 6, 6 to 7, 7 to 8, 5 to 9, 9 to 10, 10 to 11, 11 to 12, 9 to 13, 13 to 14, 14 to 15, 15 to 16, 13 to 17, 17 to 18, 18 to 19, 19 to 20, 0 to 17)
@@ -195,8 +195,7 @@ fun Gestures() {
 fun actionsFor(g: GestureId): List<ActionId> = when (g) {
   GestureId.INDEX -> listOf(ActionId.CURSOR, ActionId.NONE)
   GestureId.TWO -> listOf(ActionId.SCROLL, ActionId.NONE)
-  GestureId.PINCH -> listOf(ActionId.CLICK, ActionId.TAP_CENTER, ActionId.NONE)
-  else -> listOf(ActionId.NEXT_VIDEO, ActionId.PREV_VIDEO, ActionId.SWIPE_LEFT, ActionId.SWIPE_RIGHT, ActionId.PAUSE, ActionId.PLAY, ActionId.TOGGLE_PLAY, ActionId.VOL_UP, ActionId.VOL_DOWN, ActionId.BACK, ActionId.HOME, ActionId.RECENTS, ActionId.NOTIFS, ActionId.SCREENSHOT, ActionId.TAP_CENTER, ActionId.NONE)
+  else -> listOf(ActionId.LIKE, ActionId.NEXT_VIDEO, ActionId.PREV_VIDEO, ActionId.SWIPE_LEFT, ActionId.SWIPE_RIGHT, ActionId.PAUSE, ActionId.PLAY, ActionId.TOGGLE_PLAY, ActionId.VOL_UP, ActionId.VOL_DOWN, ActionId.BACK, ActionId.HOME, ActionId.RECENTS, ActionId.NOTIFS, ActionId.SCREENSHOT, ActionId.TAP_CENTER, ActionId.NONE)
 }
 
 @Composable

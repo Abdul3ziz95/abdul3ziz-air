@@ -15,6 +15,7 @@ object Exec {
   fun scroll(dy: Float) { AirAccessibility.instance?.scroll(dy) }
   fun tap(x: Float, y: Float) { AirAccessibility.instance?.tap(x, y) }
   fun tapCenter() = tap(0.5f, 0.5f)
+  fun like() { AirAccessibility.instance?.doubleTap(0.5f, 0.45f) }
   fun global(a: ActionId) { AirAccessibility.instance?.global(a) }
   private fun am() = App.ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
   fun volume(up: Boolean) {

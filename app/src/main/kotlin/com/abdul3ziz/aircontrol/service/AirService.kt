@@ -22,7 +22,9 @@ import com.abdul3ziz.aircontrol.MainActivity
 import com.abdul3ziz.aircontrol.R
 import com.abdul3ziz.aircontrol.a11y.AirAccessibility
 import com.abdul3ziz.aircontrol.camera.CamController
+import com.abdul3ziz.aircontrol.camera.FaceEngine
 import com.abdul3ziz.aircontrol.camera.HandEngine
+import com.abdul3ziz.aircontrol.gestures.MouthTrigger
 import com.abdul3ziz.aircontrol.core.Bus
 import com.abdul3ziz.aircontrol.core.Loc
 import com.abdul3ziz.aircontrol.data.ActionId
@@ -51,6 +53,8 @@ class AirService : Service() {
   private val handler = Handler(Looper.getMainLooper())
   private var cam: CamController? = null
   private var hand: HandEngine? = null
+  private var face: FaceEngine? = null
+  private var mouth = MouthTrigger()
   private var engine: GestureEngine? = null
   private var cfgNow = Settings()
   private var profiles = listOf<Profile>()
@@ -87,6 +91,7 @@ class AirService : Service() {
       scope.launch { Bus.paused.collect { maybeCamera(); updateNotif() } },
       scope.launch { Bus.activePkg.collect { maybeCamera(); updateNotif() } },
       scope.launch { Bus.debugOpen.collect { maybeCamera() } },
+      scope.launch { Bus.practice.collect { maybeCamera() } },
       scope.launch { Bus.previewProvider.collect { cam?.setPreview(it) } }
     )
     maybeCamera()
@@ -102,8 +107,9 @@ class AirService : Service() {
   private fun cfgFrom(s: Settings) = GestureConfig(
     swipeMinDist = s.swipeDist, swipeMinVel = s.swipeVel, holdMs = s.holdMs.toLong(), cooldownMs = s.cooldownMs.toLong(),
     pinchClose = s.pinchClose, activeFps = s.activeFps, idleFps = s.idleFps, handMin = s.handMin, handMax = s.handMax,
-    scrollStep = s.scrollStep, deadZone = s.deadZone, cursorMc = s.cursorMc)
-  private fun camKey(s: Settings) = "${s.resW}x${s.resH}|${s.lowLight}|${s.gpu}|${s.mirror}|${s.sensitivity}|${Bus.debugOpen.value}"
+    scrollStep = s.scrollStep, deadZone = s.deadZone, cursorMc = s.cursorMc,
+    pointer = s.cursorOn, palmHoldMs = maxOf(s.holdMs.toLong(), 900L))
+  private fun camKey(s: Settings) = "${s.resW}x${s.resH}|${s.lowLight}|${s.gpu}|${s.mirror}|${s.sensitivity}|${s.faceOn}|${Bus.debugOpen.value}"
   private fun activeProfile(): Profile? {
     val pkg = Bus.activePkg.value
     val p = profiles.firstOrNull { it.enabled && it.packages.contains(pkg) }
@@ -111,7 +117,7 @@ class AirService : Service() {
     return p ?: if (!cfgNow.onlySelected) profiles.firstOrNull { it.id == "general" } else null
   }
   private fun maybeCamera() {
-    val want = Bus.running.value && !Bus.paused.value && screenOn && (Bus.debugOpen.value || activeProfile() != null)
+    val want = Bus.running.value && !Bus.paused.value && screenOn && (Bus.debugOpen.value || Bus.practice.value || activeProfile() != null)
     val key = camKey(cfgNow)
     if (want) handler.removeCallbacks(lateStop)
     if (want && !cameraOn) startCamera()
@@ -125,15 +131,20 @@ class AirService : Service() {
     updateNotif()
   }
   private val lateStop = Runnable {
-    if (cameraOn && !Bus.debugOpen.value && activeProfile() == null) { stopCamera(); Bus.camState.value = "idle"; updateNotif() }
+    if (cameraOn && !Bus.debugOpen.value && !Bus.practice.value && activeProfile() == null) { stopCamera(); Bus.camState.value = "idle"; updateNotif() }
   }
   private fun startCamera() {
     val s = cfgNow
     engine = GestureEngine(cfgFrom(s))
     hand = HandEngine(this, s.gpu, s.sensitivity, s.mirror) { f -> handler.post { process(f) } }
     hand?.initError?.let { Bus.lastAction.value = it; EventLog.add("PALM", "NONE", "model: " + it) }
+    mouth = MouthTrigger()
+    if (s.faceOn) {
+      face = FaceEngine(this) { open -> handler.post { if (cameraOn && mouth.update(SystemClock.uptimeMillis(), open)) onGesture(GestureId.FACE) } }
+      face?.initError?.let { Bus.lastAction.value = it; EventLog.add("FACE", "NONE", "model: " + it) }
+    }
     cam = CamController(this).apply {
-      onFrame = { bmp, ts -> hand?.send(bmp, ts); tickFps() }
+      onFrame = { bmp, ts -> hand?.send(bmp, ts); face?.send(bmp, ts); tickFps() }
       onError = { msg -> Bus.camState.value = "error"; Bus.lastAction.value = msg; handler.postDelayed({ if (cameraOn && Bus.camState.value == "error") { stopCamera(); startCamera() } }, 4000) }
       minGapMs = 1000L / s.activeFps
       start(s.resW, s.resH, s.lowLight, Bus.debugOpen.value)
@@ -142,7 +153,7 @@ class AirService : Service() {
     cameraOn = true; camKey = camKey(s)
   }
   private fun stopCamera() {
-    cam?.stop(); hand?.close(); cam = null; hand = null; cameraOn = false
+    cam?.stop(); hand?.close(); face?.close(); cam = null; hand = null; face = null; cameraOn = false
     Bus.hand.value = false; Bus.frame.value = null; Bus.cursor.value = null; Bus.fps.value = 0
   }
   private fun tickFps() {
@@ -164,6 +175,7 @@ class AirService : Service() {
     Bus.frame.value = ff
     Bus.pose.value = engine?.lastPose?.name ?: ""
     Bus.holdProgress.value = engine?.holdProgress ?: 0f
+    if (!s.cursorOn) Bus.cursor.value = null
     if (ff != null) {
       Bus.pinch.value = HandMath.pinchDist(ff); Bus.handSize.value = HandMath.size(ff)
       if (Recorder.recording.value) Recorder.write(ff)
@@ -173,25 +185,35 @@ class AirService : Service() {
   }
   private fun act(prof: Profile, g: GestureId): ActionId =
     runCatching { ActionId.valueOf(prof.map[g.name] ?: Defaults.map[g.name] ?: "NONE") }.getOrDefault(ActionId.NONE)
-  private fun dispatch(ev: Ev) {
+  /** A recognised gesture: reported to the tour while practising, executed otherwise. */
+  private fun onGesture(g: GestureId) {
+    if (Bus.paused.value) return
+    if (Bus.practice.value) {
+      Bus.detected.value = g.name
+      if (cfgNow.haptics) AirAccessibility.instance?.haptic()
+      return
+    }
     val prof = activeProfile() ?: return
+    runAct(act(prof, g), g, prof)
+  }
+  private fun dispatch(ev: Ev) {
     when (ev) {
-      is Ev.Swipe -> {
-        val g = when (ev.d) { Dir.UP -> GestureId.SWIPE_UP; Dir.DOWN -> GestureId.SWIPE_DOWN; Dir.LEFT -> GestureId.SWIPE_LEFT; Dir.RIGHT -> GestureId.SWIPE_RIGHT }
-        runAct(act(prof, g), g, prof)
+      is Ev.Swipe -> onGesture(when (ev.d) { Dir.UP -> GestureId.SWIPE_UP; Dir.DOWN -> GestureId.SWIPE_DOWN; Dir.LEFT -> GestureId.SWIPE_LEFT; Dir.RIGHT -> GestureId.SWIPE_RIGHT })
+      is Ev.Hold -> onGesture(when (ev.p) { Pose.PALM -> GestureId.PALM; Pose.FIST -> GestureId.FIST; Pose.THUMB_UP -> GestureId.THUMB_UP; Pose.THUMB_DOWN -> GestureId.THUMB_DOWN; else -> return })
+      is Ev.Touch -> onGesture(when (ev.p) { Pose.PINCH -> GestureId.PINCH; Pose.PINCH_MIDDLE -> GestureId.TOUCH_MIDDLE; Pose.PINCH_RING -> GestureId.TOUCH_RING; Pose.PINCH_PINKY -> GestureId.TOUCH_PINKY; else -> return })
+      else -> {
+        if (ev == Ev.Lost) { Bus.cursor.value = null; return }
+        if (Bus.practice.value) return
+        val prof = activeProfile() ?: return
+        when (ev) {
+          is Ev.Pointer -> if (act(prof, GestureId.INDEX) == ActionId.CURSOR) Bus.cursor.value = Triple(ev.x, ev.y, true)
+          is Ev.Click -> if (act(prof, GestureId.PINCH) != ActionId.NONE) {
+            Exec.tap(ev.x, ev.y); Bus.clickFlash.value = SystemClock.uptimeMillis(); log(GestureId.PINCH, ActionId.CLICK)
+          }
+          is Ev.Scroll -> if (act(prof, GestureId.TWO) == ActionId.SCROLL) { Exec.scroll(ev.dy); log(GestureId.TWO, ActionId.SCROLL) }
+          else -> {}
+        }
       }
-      is Ev.Hold -> {
-        val g = when (ev.p) { Pose.PALM -> GestureId.PALM; Pose.FIST -> GestureId.FIST; Pose.THUMB_UP -> GestureId.THUMB_UP; Pose.THUMB_DOWN -> GestureId.THUMB_DOWN; else -> return }
-        runAct(act(prof, g), g, prof)
-      }
-      is Ev.Pointer -> if (act(prof, GestureId.INDEX) == ActionId.CURSOR) Bus.cursor.value = Triple(ev.x, ev.y, true)
-      is Ev.Click -> when (act(prof, GestureId.PINCH)) {
-        ActionId.CLICK -> { Exec.tap(ev.x, ev.y); Bus.clickFlash.value = SystemClock.uptimeMillis(); log(GestureId.PINCH, ActionId.CLICK) }
-        ActionId.TAP_CENTER -> { Exec.tapCenter(); log(GestureId.PINCH, ActionId.TAP_CENTER) }
-        else -> {}
-      }
-      is Ev.Scroll -> if (act(prof, GestureId.TWO) == ActionId.SCROLL) { Exec.scroll(ev.dy); log(GestureId.TWO, ActionId.SCROLL) }
-      Ev.Lost -> Bus.cursor.value = null
     }
   }
   private fun runAct(a: ActionId, g: GestureId, prof: Profile) {
@@ -207,6 +229,7 @@ class AirService : Service() {
       ActionId.VOL_DOWN -> Exec.volume(false)
       ActionId.BACK, ActionId.HOME, ActionId.RECENTS, ActionId.NOTIFS, ActionId.SCREENSHOT -> Exec.global(a)
       ActionId.TAP_CENTER -> Exec.tapCenter()
+      ActionId.LIKE -> Exec.like()
       else -> {}
     }
     if (a != ActionId.NONE) {

@@ -20,6 +20,8 @@ object Bus {
   val activeProfile = MutableStateFlow("")
   val a11y = MutableStateFlow(false)
   val debugOpen = MutableStateFlow(false)
+  val practice = MutableStateFlow(false)
+  val detected = MutableStateFlow<String?>(null)
   val bubbleHidden = MutableStateFlow(false)
   val cursor = MutableStateFlow<Triple<Float, Float, Boolean>?>(null)
   val clickFlash = MutableStateFlow(0L)

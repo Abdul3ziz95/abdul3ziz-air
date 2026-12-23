@@ -65,7 +65,7 @@ class BubbleView(private val ctx: Context) : View(ctx) {
   private fun gestureEmoji(g: String) = when (g) {
     "SWIPE_UP" -> "⬆"; "SWIPE_DOWN" -> "⬇"; "SWIPE_LEFT" -> "⬅"; "SWIPE_RIGHT" -> "➡"
     "PALM" -> "🖐"; "FIST" -> "✊"; "THUMB_UP" -> "👍"; "THUMB_DOWN" -> "👎"
-    "PINCH" -> "🤏"; "TWO" -> "✌"; "INDEX" -> "☝"; else -> "✋"
+    "PINCH" -> "🤏"; "TOUCH_MIDDLE", "TOUCH_RING", "TOUCH_PINKY" -> "👌"; "FACE" -> "😀"; "TWO" -> "✌"; "INDEX" -> "☝"; else -> "✋"
   }
   fun setProgress(p: Float) { progress = p; invalidate() }
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) { setMeasuredDimension(sizePx, sizePx) }

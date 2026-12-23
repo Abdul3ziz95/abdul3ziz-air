@@ -104,6 +104,10 @@ fun StatusRow(label: String, value: String, ok: Boolean? = null) {
 fun AppHost() {
   var screen by remember { mutableStateOf("home") }
   val back = remember { mutableStateListOf<String>() }
+  // null until the stored settings are read, so the tour never flashes for returning users.
+  val saved by App.store.settings.collectAsState(initial = null)
+  val st = saved ?: return
+  if (!st.tourDone) { Tour(); return }
   val go: (String) -> Unit = { back.add(screen); screen = it }
   BackHandler(back.isNotEmpty()) { screen = back.removeAt(back.lastIndex) }
   val tabs = listOf(

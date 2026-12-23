@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">Abdul3ziz Air Control</string>
+  <string name="app_name">التحكم بالإيماءات</string>
   <string name="a11y_desc">ينفّذ إيماءات السحب والنقر والتمرير التي تختارها للتحكم بالهاتف دون لمس الشاشة. لا يقرأ محتوى الشاشة ولا يرسل أي بيانات.</string>
   <string name="tab_home">الرئيسية</string>
   <string name="tab_test">اختبار</string>
   <string name="tab_gestures">الإيماءات</string>
   <string name="tab_profiles">الملفات</string>
   <string name="tab_settings">الإعدادات</string>
-  <string name="subtitle">تحكّم بالهاتف بإيماءات يدك في الهواء عبر الكاميرا الأمامية — دون لمس الشاشة.</string>
+  <string name="subtitle">تحكّم بالهاتف بإيماءات يدك ووجهك عبر الكاميرا الأمامية دون لمس الشاشة.</string>
   <string name="status">الحالة</string>
   <string name="running">يعمل</string>
   <string name="stopped">متوقف</string>
@@ -38,7 +38,7 @@
   <string name="pause">إيقاف مؤقت</string>
   <string name="resume">استئناف</string>
   <string name="a11y_needed">فعّل إمكانية الوصول أولاً</string>
-  <string name="bubble_hint">الزر العائم: نقرة = إيقاف/استئناف، نقرة مزدوجة = إخفاء، ضغطة مطولة = فتح التطبيق، اسحبه لتحريكه.</string>
+  <string name="bubble_hint">المؤشر والزر العائم متوقفان افتراضياً، ويمكنك تفعيلهما من الإعدادات.</string>
   <string name="debug_title">اختبار الكاميرا والتعرف</string>
   <string name="pose">الوضعية</string>
   <string name="pinch_dist">مسافة القرص</string>
@@ -112,7 +112,7 @@
   <string name="battery_why">لمنع النظام من قتل الخدمة في الخلفية على أجهزة الشركات.</string>
   <string name="privacy_note">النموذج مضمّن داخل التطبيق. السجل محلي ويمكن تصديره يدوياً. تسجيل النقاط اختياري ولا يحفظ صوراً.</string>
   <string name="restricted_title">الإعدادات المقيّدة (Android 13+)</string>
-  <string name="restricted_body">لأن التطبيق مثبّت خارج المتجر قد يكون مفتاح إمكانية الوصول مقفلاً. الحل: الإعدادات ← التطبيقات ← Abdul3ziz Air Control ← القائمة (⋮) ← «السماح بالإعدادات المقيّدة»، ثم عد وفعّل الخدمة.</string>
+  <string name="restricted_body">لأن التطبيق مثبّت خارج المتجر قد يكون مفتاح إمكانية الوصول مقفلاً. الحل: الإعدادات ← التطبيقات ← التحكم بالإيماءات ← القائمة (⋮) ← «السماح بالإعدادات المقيّدة»، ثم عد وفعّل الخدمة.</string>
   <string name="open_settings">فتح الإعدادات</string>
   <string name="about_title">حول التطبيق</string>
   <string name="about_body">تحكم هوائي مستقل بالهاتف باستخدام MediaPipe Hand Landmarker وAccessibilityService. يعمل دون Root ومعالجة محلية بالكامل.</string>
@@ -134,7 +134,7 @@
   <string name="g_thumb_down">الإبهام للأسفل</string>
   <string name="g_index">إشارة السبابة</string>
   <string name="g_two">إصبعان</string>
-  <string name="g_pinch">ضم الإبهام والسبابة</string>
+  <string name="g_pinch">السبابة</string>
   <string name="gd_swipe_up">مرّر يدك بسرعة للأعلى.</string>
   <string name="gd_swipe_down">مرّر يدك بسرعة للأسفل.</string>
   <string name="gd_swipe_left">مرّر يدك أفقياً لليسار.</string>
@@ -145,7 +145,7 @@
   <string name="gd_thumb_down">اخفض الإبهام مع طي الأصابع.</string>
   <string name="gd_index">مدّ السبابة فقط لتحريك المؤشر.</string>
   <string name="gd_two">مدّ السبابة والوسطى للتمرير.</string>
-  <string name="gd_pinch">قرّب الإبهام من السبابة للنقر.</string>
+  <string name="gd_pinch">المس طرف السبابة بالإبهام وبقية الأصابع مفتوحة.</string>
   <string name="a_next_video">الفيديو التالي</string>
   <string name="a_prev_video">الفيديو السابق</string>
   <string name="a_swipe_left">سحب لليسار</string>
@@ -165,4 +165,45 @@
   <string name="a_scroll">تمرير</string>
   <string name="a_click">نقر</string>
   <string name="a_none">لا شيء</string>
+  <string name="g_face">التحكم بالوجه</string>
+  <string name="gd_face">افتح فمك لحظة ثم أغلقه.</string>
+  <string name="g_touch_middle">الإصبع الأوسط</string>
+  <string name="gd_touch_middle">المس طرف الأوسط بالإبهام وبقية الأصابع مفتوحة.</string>
+  <string name="g_touch_ring">البنصر</string>
+  <string name="gd_touch_ring">المس طرف البنصر بالإبهام وبقية الأصابع مفتوحة.</string>
+  <string name="g_touch_pinky">الخنصر</string>
+  <string name="gd_touch_pinky">المس طرف الخنصر بالإبهام وبقية الأصابع مفتوحة.</string>
+  <string name="a_like">إعجاب</string>
+  <string name="face_sec">التحكم بالوجه</string>
+  <string name="face_enable">تفعيل التحكم بالوجه (فتح الفم)</string>
+  <string name="cursor_enable">تفعيل المؤشر (السبابة تحركه وقرصتها تنقر)</string>
+  <string name="tour_again">إعادة الجولة التعريفية</string>
+  <string name="tour_skip">تخطي</string>
+  <string name="tour_next">التالي</string>
+  <string name="tour_back">السابق</string>
+  <string name="tour_hello">أهلاً بك في التحكم بالإيماءات</string>
+  <string name="tour_hello_body">في دقيقتين ستمنح الأذونات وتجرّب الإيماءات المهمة. لن يُنفَّذ أي أمر على الهاتف أثناء التجربة.</string>
+  <string name="tour_perms">الأذونات</string>
+  <string name="tour_perms_body">الكاميرا لرؤية يدك، وإمكانية الوصول لتنفيذ الأوامر داخل التطبيقات.</string>
+  <string name="tour_does">وظيفتها:</string>
+  <string name="tour_try">جرّبها الآن</string>
+  <string name="tour_try_face">انظر إلى الكاميرا وافتح فمك</string>
+  <string name="tour_show_hand">ارفع يدك أمام الكاميرا الأمامية</string>
+  <string name="tour_done_ok">✓ أحسنت! تم التعرف عليها</string>
+  <string name="tour_need_cam">امنح إذن الكاميرا لتجربة الإيماءة</string>
+  <string name="tour_buttons">الأزرار والإعدادات</string>
+  <string name="tour_buttons_body">الرئيسية: تشغيل وإيقاف.\nاختبار: معاينة الكاميرا.\nالإيماءات: غيّر وظيفة أي إيماءة.\nالإعدادات: الحساسية والمؤشر والزر العائم.\nالإشعار: إيقاف فوري.</string>
+  <string name="tour_ready">كل شيء جاهز</string>
+  <string name="tour_ready_body">بعد التشغيل تعمل الإيماءات في الشاشة الرئيسية وكل التطبيقات.</string>
+  <string name="tour_face">الفيديو التالي</string>
+  <string name="tour_pinch">الفيديو التالي</string>
+  <string name="tour_touch_middle">الفيديو السابق</string>
+  <string name="tour_touch_ring">إعجاب</string>
+  <string name="tour_touch_pinky">تشغيل / إيقاف مؤقت</string>
+  <string name="tour_swipe_up">الفيديو التالي</string>
+  <string name="tour_swipe_down">الفيديو السابق</string>
+  <string name="tour_palm">إيقاف مؤقت (ثبّت الكف ثانية)</string>
+  <string name="tour_fist">تشغيل</string>
+  <string name="tour_thumb_up">رفع الصوت</string>
+  <string name="tour_thumb_down">خفض الصوت</string>
 </resources>
