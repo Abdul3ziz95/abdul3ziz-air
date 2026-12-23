@@ -24,7 +24,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   var fpsNow = cfg.activeFps; private set
   var holdProgress = 0f; private set
 
-  fun update(t: Long, f: HandFrame?): List<Ev> {
+  /** [swipes] is false for a hand that may not swipe; everything else still works for it. */
+  fun update(t: Long, f: HandFrame?, swipes: Boolean = true): List<Ev> {
     val out = mutableListOf<Ev>()
     if (f == null || HandMath.size(f) !in cfg.handMin..cfg.handMax) {
       if (lastSeen >= 0 && t - lastSeen > cfg.lostToleranceMs) { if (ptr.visible) out.add(Ev.PointerEnd); softReset(); out.add(Ev.Lost) }
@@ -71,7 +72,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
           out.add(Ev.Hold(m)); fired = true; lastCommand = t; holdProgress = 0f
         }
       }
-      Pose.OPEN -> swipe(t, speed, out)
+      Pose.OPEN -> if (swipes) swipe(t, speed, out) else { ready = false; restSince = -1 }
       Pose.OTHER -> {}
     }
     return out

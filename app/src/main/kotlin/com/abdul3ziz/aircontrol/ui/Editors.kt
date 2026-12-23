@@ -174,6 +174,7 @@ fun SettingsScreen(go: (String) -> Unit) {
     OutlinedButton(onClick = { go("gestures") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.customize_btn)) }
     SwitchRow(stringResource(R.string.extras_enable), s.extrasOn) { up { x -> x.copy(extrasOn = it) } }
     SwitchRow(stringResource(R.string.face_enable), s.faceOn) { up { x -> x.copy(faceOn = it) } }
+    SwitchRow(stringResource(R.string.left_all), s.leftAll) { up { x -> x.copy(leftAll = it) } }
     SwitchRow(stringResource(R.string.swap_hand), s.swapHand) { up { x -> x.copy(swapHand = it) } }
     Section(stringResource(R.string.cursor_sec))
     SwitchRow(stringResource(R.string.cursor_enable), s.cursorOn) { up { x -> x.copy(cursorOn = it) } }

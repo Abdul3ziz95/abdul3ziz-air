@@ -226,10 +226,11 @@
   <string name="tour_click">النقر على مكان المؤشر</string>
   <string name="tour_two">تمرير الصفحة (حرّك إصبعيك للأعلى والأسفل)</string>
   <string name="g_none">—</string>
-  <string name="use_left">استخدم يدك اليسرى (اليمنى يتم تجاهلها)</string>
+  <string name="use_left">السحب في الاتجاهات الأربعة باليد اليسرى فقط</string>
   <string name="left_found">اليسرى مكتشفة</string>
-  <string name="right_ignored">يمنى — يتم تجاهلها</string>
+  <string name="right_ignored">يمنى (لا تسحب)</string>
   <string name="log_auto">يُحذف السجل تلقائياً كل 5 دقائق.</string>
   <string name="extras_enable">الإيماءات الإضافية (لمس الأصابع والقبضة والإبهام وإصبعان)</string>
   <string name="swap_hand">يدي اليسرى لا تُلتقط: اعكس تمييز اليدين</string>
+  <string name="left_all">اليد اليسرى لكل الإيماءات (وليس السحب فقط)</string>
 </resources>

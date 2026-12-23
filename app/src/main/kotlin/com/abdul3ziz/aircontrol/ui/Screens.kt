@@ -93,7 +93,7 @@ fun Debug() {
     Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
       Column(Modifier.padding(12.dp)) {
         StatusRow(stringResource(R.string.cam_state), locKey("cam_" + cam))
-        StatusRow(stringResource(R.string.hand_state), stringResource(if (hand) R.string.left_found else if (other) R.string.right_ignored else R.string.hand_none), hand)
+        StatusRow(stringResource(R.string.hand_state), stringResource(if (other) R.string.right_ignored else if (hand) R.string.left_found else R.string.hand_none), hand)
         StatusRow("FPS", fps.toString())
       }
     }

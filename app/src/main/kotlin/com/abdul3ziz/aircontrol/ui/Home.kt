@@ -97,7 +97,7 @@ fun Home(go: (String) -> Unit) {
       Text(stringResource(if (running) (if (paused) R.string.paused else R.string.running) else R.string.stopped), style = MaterialTheme.typography.titleLarge)
       if (running) {
         Text(if (end > 0L) clock(end - now) else stringResource(R.string.dur_open), style = MaterialTheme.typography.displaySmall, color = glow)
-        Text(stringResource(if (hand) R.string.hand_found_long else if (other) R.string.use_left else R.string.hand_show), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(if (other) R.string.use_left else if (hand) R.string.hand_found_long else R.string.hand_show), style = MaterialTheme.typography.bodySmall)
         if (lastA.isNotEmpty()) Text(stringResource(R.string.last_action) + ": " + locKey("a_" + lastA.lowercase()), style = MaterialTheme.typography.bodySmall)
         if (cam == "error") Text(stringResource(R.string.cam_error), color = MaterialTheme.colorScheme.error)
       }

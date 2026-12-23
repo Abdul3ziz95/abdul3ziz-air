@@ -149,6 +149,14 @@ class EngineTest {
     assertFalse(r.out.contains(Ev.PointerEnd))
   }
   @Test fun noClickWithoutTheCursor() { assertFalse(cursorRig().hold(600).hold(600, "click").out.any { it is Ev.Click }) }
+  @Test fun aHandThatMayNotSwipeStillDoesEverythingElse() {
+    val e = GestureEngine(GestureConfig(pointer = true)); val out = mutableListOf<Ev>()
+    for (i in 0..20) out.addAll(e.update(i * 33L, hand(0.3f, 0.5f), false))
+    for (i in 1..6) out.addAll(e.update(700 + i * 33L, hand(0.3f + i * 0.05f, 0.5f), false))
+    assertTrue(out.none { it is Ev.Swipe })
+    for (i in 0..10) out.addAll(e.update(1000 + i * 33L, hand(0.5f, 0.5f, pose = "index"), false))
+    assertTrue(out.any { it is Ev.Pointer })
+  }
   @Test fun lostTolerance() {
     val e = GestureEngine(); e.update(0, hand(0.5f, 0.5f))
     assertFalse(e.update(150, null).contains(Ev.Lost))

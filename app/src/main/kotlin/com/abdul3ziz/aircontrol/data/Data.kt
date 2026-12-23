@@ -45,7 +45,7 @@ data class Settings(
   val swipeDist: Float = 0.16f, val swipeVel: Float = 0.55f, val holdMs: Int = 500, val cooldownMs: Int = 700,
   val pinchClose: Float = 0.30f, val mirror: Boolean = true, val hand: String = "any",
   val handMin: Float = 0.06f, val handMax: Float = 0.60f, val lowLight: Boolean = false,
-  val bubbleOn: Boolean = false, val cursorOn: Boolean = false, val faceOn: Boolean = true, val tourDone: Boolean = false, val sessionMin: Int = 0, val extrasOn: Boolean = true, val swapHand: Boolean = false, val bubbleSize: Int = 64, val bubbleAlpha: Float = 0.9f, val bubbleX: Int = 20, val bubbleY: Int = 300,
+  val bubbleOn: Boolean = false, val cursorOn: Boolean = false, val faceOn: Boolean = true, val tourDone: Boolean = false, val sessionMin: Int = 0, val extrasOn: Boolean = true, val swapHand: Boolean = false, val leftAll: Boolean = false, val bubbleSize: Int = 64, val bubbleAlpha: Float = 0.9f, val bubbleX: Int = 20, val bubbleY: Int = 300,
   val deadZone: Float = 0.006f, val cursorMc: Float = 1.2f, val scrollStep: Float = 0.07f, val haptics: Boolean = true)
 
 class Store(ctx: Context) {

@@ -190,11 +190,11 @@ class AirService : Service() {
     if (!cameraOn) return
     val s = cfgNow
     val t = SystemClock.uptimeMillis()
-    // Left hand only.
+    // The four swipes belong to the left hand; the rest too only if the user asks for it.
     val left = f != null && gate.accept(t, f.right != s.swapHand, f.score)
-    val ff = if (left) f else null
+    val ff = if (left || !s.leftAll) f else null
     Bus.otherHand.value = f != null && !left
-    val evs = engine?.update(t, ff) ?: emptyList()
+    val evs = engine?.update(t, ff, left) ?: emptyList()
     Bus.hand.value = ff != null
     Bus.frame.value = ff
     Bus.pose.value = engine?.lastPose?.name ?: ""

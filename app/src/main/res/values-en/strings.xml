@@ -226,10 +226,11 @@
   <string name="tour_click">Click at the cursor</string>
   <string name="tour_two">Scroll (move two fingers up and down)</string>
   <string name="g_none">—</string>
-  <string name="use_left">Use your left hand (the right one is ignored)</string>
+  <string name="use_left">The four swipes work with the left hand only</string>
   <string name="left_found">Left hand detected</string>
-  <string name="right_ignored">Right hand (ignored)</string>
+  <string name="right_ignored">Right hand (no swipes)</string>
   <string name="log_auto">The log is erased automatically every 5 minutes.</string>
   <string name="extras_enable">Extra gestures (finger touches, fist, thumbs, two fingers)</string>
   <string name="swap_hand">Left hand not picked up: swap hand detection</string>
+  <string name="left_all">Left hand for every gesture, not only swipes</string>
 </resources>

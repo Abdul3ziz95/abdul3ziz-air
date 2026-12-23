@@ -195,7 +195,7 @@ private fun Practice(key: String, cam: Boolean, askCam: () -> Unit) {
   Heading(locKey("g_" + name), locKey("gd_" + name))
   Text(stringResource(R.string.tour_does) + " " + locKey("tour_" + name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
   Text(
-    stringResource(when { !cam -> R.string.tour_need_cam; ok -> R.string.tour_done_ok; key == "FACE" -> R.string.tour_try_face; other -> R.string.use_left; hand -> R.string.tour_try; else -> R.string.tour_show_hand }),
+    stringResource(when { !cam -> R.string.tour_need_cam; ok -> R.string.tour_done_ok; key == "FACE" -> R.string.tour_try_face; other && (key.startsWith("SWIPE") || !hand) -> R.string.use_left; hand -> R.string.tour_try; else -> R.string.tour_show_hand }),
     color = if (ok) GOOD else MaterialTheme.colorScheme.onSurfaceVariant,
     style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 18.dp))
   if (!cam) Button(onClick = askCam) { Text(stringResource(R.string.grant)) }
