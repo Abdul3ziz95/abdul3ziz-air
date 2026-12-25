@@ -166,6 +166,36 @@ class EngineTest {
     r.hold(300).move(0.3f, 0f).hold(800, "fist").hold(800, "up").hold(500, "index")
     assertEquals(listOf<Ev>(Ev.Swipe(Dir.RIGHT)), r.out)
   }
+  private fun travel(s: Float, dx: Float, dy: Float): Pair<Float, Float> {
+    val r = cursorRig(); r.y = 0.6f
+    r.hold(300, "index", s).move(dx * s, dy * s, 600, "index", s).hold(200, "index", s)
+    val p = r.out.filterIsInstance<Ev.Pointer>().last()
+    return p.x to p.y
+  }
+  @Test fun cursorReachesTheEdgesWithASmallMovementNearOrFar() {
+    for (s in listOf(0.08f, 0.2f)) {
+      assertTrue(travel(s, 0f, -1.3f).second < 0.05f)
+      assertTrue(travel(s, 0f, 1.3f).second > 0.95f)
+      assertTrue(travel(s, 1f, 0f).first > 0.95f)
+    }
+  }
+  @Test fun aTremblingFingerKeepsTheCursorStill() {
+    val r = cursorRig().hold(300, "index")
+    for (i in 0..30) r.move(0.002f, 0f, 33, "index").move(-0.002f, 0f, 33, "index")
+    val xs = r.out.filterIsInstance<Ev.Pointer>().map { it.x }
+    assertTrue(xs.max() - xs.min() < 0.02f)
+  }
+  @Test fun theRightHandDoesNotSwipe() {
+    val r = Rig(GestureEngine(GestureConfig(pointer = false, swipes = false)))
+    assertTrue(r.hold(300).move(0.3f, 0f).hold(300).swipes().isEmpty())
+  }
+  @Test fun aSidewaysThumbDoesNothing() {
+    val f = hand(0.5f, 0.5f, pose = "up"); val lm = f.lm.toMutableList()
+    lm[3] = Lm(0.38f, 0.5f); lm[4] = Lm(0.28f, 0.49f)
+    val e = GestureEngine(GestureConfig(pointer = false)); val out = mutableListOf<Ev>()
+    for (n in 0..40) out.addAll(e.update(n * 33L, f.copy(lm = lm)))
+    assertTrue(out.isEmpty())
+  }
   @Test fun lostTolerance() {
     val e = GestureEngine(); e.update(0, hand(0.5f, 0.5f))
     assertFalse(e.update(150, null).contains(Ev.Lost))

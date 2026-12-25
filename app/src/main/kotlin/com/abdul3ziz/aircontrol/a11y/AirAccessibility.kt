@@ -108,8 +108,8 @@ class AirAccessibility : AccessibilityService() {
   fun swipe(d: Dir, dur: Long) {
     val (w, h) = screenSize(); val p = Path()
     when (d) {
-      Dir.UP -> { p.moveTo(w * 0.5f, h * 0.72f); p.lineTo(w * 0.5f, h * 0.28f) }
-      Dir.DOWN -> { p.moveTo(w * 0.5f, h * 0.28f); p.lineTo(w * 0.5f, h * 0.72f) }
+      Dir.UP -> { p.moveTo(w * 0.5f, h * 0.80f); p.lineTo(w * 0.5f, h * 0.18f) }
+      Dir.DOWN -> { p.moveTo(w * 0.5f, h * 0.20f); p.lineTo(w * 0.5f, h * 0.82f) }
       Dir.LEFT -> { p.moveTo(w * 0.78f, h * 0.5f); p.lineTo(w * 0.22f, h * 0.5f) }
       Dir.RIGHT -> { p.moveTo(w * 0.22f, h * 0.5f); p.lineTo(w * 0.78f, h * 0.5f) }
     }
@@ -154,7 +154,6 @@ class AirAccessibility : AccessibilityService() {
     handler.postDelayed({ performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT) }, 180)
     handler.postDelayed({ capturing = false; updateVis(null); cursor?.visibility = android.view.View.VISIBLE }, 1100)
   }
-  fun haptic() { bubble?.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
   fun openApp() { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
   fun toast(msg: String) { Toast.makeText(Loc.wrap(this, lang), msg, Toast.LENGTH_SHORT).show() }
   fun saveBubblePos(x: Int, y: Int) { scope.launch { val cur = App.store.settings.first(); App.store.setSettings(cur.copy(bubbleX = x, bubbleY = y)) } }

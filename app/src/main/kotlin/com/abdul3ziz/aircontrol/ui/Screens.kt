@@ -103,6 +103,8 @@ fun Debug() {
   }
 }
 
+private val SWIPES = setOf(GestureId.SWIPE_UP, GestureId.SWIPE_DOWN, GestureId.SWIPE_LEFT, GestureId.SWIPE_RIGHT)
+
 @Composable
 fun Gestures() {
   val profiles by App.store.profiles.collectAsState(initial = Defaults.profiles())
@@ -130,15 +132,17 @@ fun Gestures() {
         val note = when {
           left && s.hands == "right" -> R.string.left_disabled_note
           !left && s.hands == "left" -> R.string.right_disabled_note
+          !left -> R.string.swipes_are_left
           left && s.leftScope == "swipe" -> R.string.left_swipe_note
           else -> null
         }
-        if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 4.dp))
+        if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodySmall, color = if (note == R.string.swipes_are_left) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 4.dp))
         GestureCard("CLICK", stringResource(R.string.g_click), stringResource(if (s.cursorOn) R.string.gd_click else R.string.gd_click_off)) {
           Switch(checked = s.cursorOn, onCheckedChange = { on -> scope.launch { App.store.setSettings(s.copy(cursorOn = on)) } })
         }
       }
-      items(GestureId.entries.toList()) { g ->
+      // Swipes are the left hand's. The cursor has its own single switch above.
+      items(GestureId.entries.filter { it != GestureId.INDEX && (left || it !in SWIPES) }) { g ->
         val key = mapKey(g, left)
         val cur = prof.map[key] ?: Defaults.map[g.name] ?: "NONE"
         var exp by remember(g, safeSel, left) { mutableStateOf(false) }

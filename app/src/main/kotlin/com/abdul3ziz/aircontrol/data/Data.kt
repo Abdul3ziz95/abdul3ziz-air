@@ -52,7 +52,7 @@ data class Settings(
   val hands: String = "right",
   /** What the left hand does: "all" gestures or "swipe" only. */
   val leftScope: String = "all", val swapHand: Boolean = false, val bubbleSize: Int = 64, val bubbleAlpha: Float = 0.9f, val bubbleX: Int = 20, val bubbleY: Int = 300,
-  val deadZone: Float = 0.006f, val cursorMc: Float = 1.2f, val scrollStep: Float = 0.07f, val haptics: Boolean = true)
+  val deadZone: Float = 0.006f, val cursorMc: Float = 1.2f, val scrollStep: Float = 0.07f)
 
 class Store(ctx: Context) {
   private val ds = PreferenceDataStoreFactory.create { ctx.preferencesDataStoreFile("air") }

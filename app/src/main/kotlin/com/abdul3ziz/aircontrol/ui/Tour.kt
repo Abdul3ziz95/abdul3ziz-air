@@ -194,6 +194,7 @@ private fun Practice(key: String, cam: Boolean, askCam: () -> Unit) {
     if (ok) Icon(Icons.Filled.CheckCircle, null, tint = GOOD, modifier = Modifier.size(40.dp).align(Alignment.TopEnd))
   }
   Heading(locKey("g_" + name), locKey("gd_" + name))
+  if (key.startsWith("SWIPE")) Text(stringResource(R.string.swipes_are_left), color = MaterialTheme.colorScheme.secondary, textAlign = TextAlign.Center)
   Text(stringResource(R.string.tour_does) + " " + locKey("tour_" + name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
   Text(
     stringResource(when { !cam -> R.string.tour_need_cam; ok -> R.string.tour_done_ok; key == "FACE" -> R.string.tour_try_face; other -> R.string.wrong_hand; hand -> R.string.tour_try; else -> R.string.tour_show_hand }),

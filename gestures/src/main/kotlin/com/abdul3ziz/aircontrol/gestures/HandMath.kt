@@ -27,6 +27,27 @@ object HandMath {
   }
   /** At least two of the middle, ring and little fingers are out: an OK sign, not a pointing hand. */
   fun othersOpen(f: HandFrame) = fingers(f).drop(1).count { it } >= 2
+  /** Index out with the middle and ring fingers folded. */
+  fun stillPointing(f: HandFrame): Boolean {
+    val e = fingers(f)
+    return e[0] && !e[1] && !e[2] && pinchDist(f) >= 0.8f
+  }
+  /**
+   * A thumbs-up or thumbs-down that cannot be mistaken: the thumb is straight, clear of the hand,
+   * close to vertical and beyond every other finger joint. Anything less is ignored.
+   */
+  private fun thumbDir(f: HandFrame): Pose? {
+    val p = shape(f); val n = shapeSize(f)
+    if (d3(p[4], p[5]) / n < 0.7f) return null
+    val a = p[2]; val b = p[3]; val c = p[4]
+    val len = d3(a, b) * d3(b, c)
+    if (len <= 0f || ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) + (b.z - a.z) * (c.z - b.z)) / len < 0.75f) return null
+    val dx = (f.lm[4].x - f.lm[2].x) * f.aspect; val dy = f.lm[4].y - f.lm[2].y
+    if (abs(dy) < abs(dx) * 1.2f) return null
+    val margin = 0.2f * size(f)
+    return if (dy < 0) { if ((5..20).all { f.lm[4].y < f.lm[it].y - margin }) Pose.THUMB_UP else null }
+    else { if ((5..20).all { f.lm[4].y > f.lm[it].y + margin }) Pose.THUMB_DOWN else null }
+  }
   private val TOUCH = arrayOf(Pose.PINCH, Pose.PINCH_MIDDLE, Pose.PINCH_RING, Pose.PINCH_PINKY)
   private val TIPS = intArrayOf(8, 12, 16, 20)
   /** The finger the thumb is touching, or null. A fist is rejected by asking for two other open fingers. */
@@ -52,11 +73,12 @@ object HandMath {
     if (e[0] && e[1] && !e[2] && !e[3]) return Pose.TWO
     if (e[0] && !e[1] && !e[2] && !e[3]) return Pose.INDEX
     if (n >= 3) return Pose.OPEN
-    if (n == 0 && thumbExt(f)) {
-      val p = shape(f); val dy = p[0].y - p[4].y
-      if (abs(dy) > shapeSize(f) * 0.9f) return if (dy > 0) Pose.THUMB_UP else Pose.THUMB_DOWN
+    if (n == 0) {
+      thumbDir(f)?.let { return it }
+      // A thumb held away from the hand but not clearly up or down means nothing.
+      val p = shape(f)
+      if (!thumbExt(f) || d3(p[4], p[5]) / shapeSize(f) < 0.7f) return Pose.FIST
     }
-    if (n == 0 && !thumbExt(f)) return Pose.FIST
     return Pose.OTHER
   }
 }

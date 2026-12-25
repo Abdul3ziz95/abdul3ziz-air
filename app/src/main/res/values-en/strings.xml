@@ -74,7 +74,6 @@
   <string name="light">Light</string>
   <string name="dark">Dark</string>
   <string name="only_selected">Camera only runs inside selected apps</string>
-  <string name="haptics">Haptic feedback on action</string>
   <string name="performance">Performance</string>
   <string name="active_fps">FPS with hand</string>
   <string name="idle_fps">FPS without hand</string>
@@ -139,8 +138,8 @@
   <string name="gd_swipe_left">Rest your open hand for a moment, then move it left.</string>
   <string name="gd_swipe_right">Rest your open hand for a moment, then move it right.</string>
   <string name="gd_fist">Close your fist and hold ~0.5s.</string>
-  <string name="gd_thumb_up">Raise thumb with other fingers curled.</string>
-  <string name="gd_thumb_down">Lower thumb with other fingers curled.</string>
+  <string name="gd_thumb_up">Fold four fingers, raise only your thumb and hold it briefly.</string>
+  <string name="gd_thumb_down">Fold four fingers, point only your thumb down and hold it briefly.</string>
   <string name="gd_index">Extend only the index finger to move the cursor.</string>
   <string name="gd_two">Extend index + middle to scroll.</string>
   <string name="gd_pinch">Touch your index tip with your thumb, other fingers open.</string>
@@ -205,9 +204,9 @@
   <string name="tour_thumb_down">Volume down</string>
   <string name="all_apps">All apps</string>
   <string name="apply_to">Apply to</string>
-  <string name="g_click">Cursor click</string>
-  <string name="gd_click">Point with your index (other fingers folded) to move the cursor, then touch it with your thumb to click.</string>
-  <string name="gd_click_off">Turn the cursor on: the index finger moves it and a thumb touch clicks.</string>
+  <string name="g_click">Enable cursor</string>
+  <string name="gd_click">Moving and clicking work together: point with your index (other fingers folded) to move, touch it with your thumb to click.</string>
+  <string name="gd_click_off">One switch for both moving the cursor with your index and clicking with a thumb touch.</string>
   <string name="test_tip">Keep your hand 30 to 60 cm from the camera in good light.</string>
   <string name="hand_found_long">Your hand is in view</string>
   <string name="hand_show">Raise your hand in front of the camera</string>
@@ -233,7 +232,7 @@
   <string name="right_found">Right hand detected</string>
   <string name="hand_disabled">(not enabled)</string>
   <string name="hands_sec">Hands</string>
-  <string name="active_hand">Active hand</string>
+  <string name="active_hand">Hand for the cursor and other gestures</string>
   <string name="only_right">Right only</string>
   <string name="only_left">Left only</string>
   <string name="both_hands">Both hands</string>
@@ -243,7 +242,8 @@
   <string name="swap_hand_note">The right hand is read as left, and the left as right.</string>
   <string name="tab_right_hand">Right hand</string>
   <string name="tab_left_hand">Left hand</string>
-  <string name="left_disabled_note">The left hand is not enabled. Turn it on in Settings, Active hand.</string>
+  <string name="left_disabled_note">Swipes always work with the left hand. Its other gestures are off because the chosen hand is the right one.</string>
   <string name="right_disabled_note">The right hand is not enabled. Turn it on in Settings, Active hand.</string>
   <string name="left_swipe_note">The left hand is set to swipes only, so its other gestures are off.</string>
+  <string name="swipes_are_left">The four swipes are for the left hand only.</string>
 </resources>

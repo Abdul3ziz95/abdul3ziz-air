@@ -74,7 +74,6 @@
   <string name="light">فاتح</string>
   <string name="dark">داكن</string>
   <string name="only_selected">الكاميرا تعمل فقط داخل التطبيقات المحددة</string>
-  <string name="haptics">اهتزاز عند التنفيذ</string>
   <string name="performance">الأداء</string>
   <string name="active_fps">الإطارات عند وجود يد</string>
   <string name="idle_fps">الإطارات بدون يد</string>
@@ -139,8 +138,8 @@
   <string name="gd_swipe_left">ثبّت كفك المفتوحة لحظة ثم حرّكها لليسار.</string>
   <string name="gd_swipe_right">ثبّت كفك المفتوحة لحظة ثم حرّكها لليمين.</string>
   <string name="gd_fist">أغلق القبضة وثبّتها نصف ثانية.</string>
-  <string name="gd_thumb_up">ارفع الإبهام مع طي الأصابع.</string>
-  <string name="gd_thumb_down">اخفض الإبهام مع طي الأصابع.</string>
+  <string name="gd_thumb_up">اطوِ الأصابع الأربعة، ومدّ الإبهام وحده للأعلى وثبّته لحظة.</string>
+  <string name="gd_thumb_down">اطوِ الأصابع الأربعة، ومدّ الإبهام وحده للأسفل وثبّته لحظة.</string>
   <string name="gd_index">مدّ السبابة فقط لتحريك المؤشر.</string>
   <string name="gd_two">مدّ السبابة والوسطى للتمرير.</string>
   <string name="gd_pinch">المس طرف السبابة بالإبهام وبقية الأصابع مفتوحة.</string>
@@ -205,9 +204,9 @@
   <string name="tour_thumb_down">خفض الصوت</string>
   <string name="all_apps">كل التطبيقات</string>
   <string name="apply_to">تطبيق على</string>
-  <string name="g_click">النقر بالمؤشر</string>
-  <string name="gd_click">وجّه بالسبابة (بقية الأصابع مطوية) لتحريك المؤشر، ثم المس طرفها بالإبهام للنقر.</string>
-  <string name="gd_click_off">فعّل المؤشر: السبابة تحركه، ولمسها بالإبهام ينقر.</string>
+  <string name="g_click">تفعيل المؤشر</string>
+  <string name="gd_click">يعمل التحريك والنقر معاً: وجّه بالسبابة (بقية الأصابع مطوية) لتحريك المؤشر، والمس طرفها بالإبهام للنقر.</string>
+  <string name="gd_click_off">زر واحد يشغّل تحريك المؤشر بالسبابة والنقر بلمسها بالإبهام.</string>
   <string name="test_tip">ضع يدك على بعد 30 إلى 60 سم من الكاميرا في إضاءة جيدة.</string>
   <string name="hand_found_long">يدك ظاهرة أمام الكاميرا</string>
   <string name="hand_show">ارفع يدك أمام الكاميرا الأمامية</string>
@@ -233,7 +232,7 @@
   <string name="right_found">اليمنى مكتشفة</string>
   <string name="hand_disabled">(غير مفعّلة)</string>
   <string name="hands_sec">اليدان</string>
-  <string name="active_hand">اليد المستخدمة</string>
+  <string name="active_hand">يد المؤشر وبقية الإيماءات</string>
   <string name="only_right">اليمنى فقط</string>
   <string name="only_left">اليسرى فقط</string>
   <string name="both_hands">كلتا اليدين</string>
@@ -243,7 +242,8 @@
   <string name="swap_hand_note">تُعرَّف اليمنى على أنها يسرى، واليسرى على أنها يمنى.</string>
   <string name="tab_right_hand">اليد اليمنى</string>
   <string name="tab_left_hand">اليد اليسرى</string>
-  <string name="left_disabled_note">اليد اليسرى غير مفعّلة حالياً. فعّلها من الإعدادات ← اليد المستخدمة.</string>
+  <string name="left_disabled_note">السحب يعمل باليسرى دائماً. بقية إيماءاتها متوقفة لأن «اليد المستخدمة» هي اليمنى.</string>
   <string name="right_disabled_note">اليد اليمنى غير مفعّلة حالياً. فعّلها من الإعدادات ← اليد المستخدمة.</string>
   <string name="left_swipe_note">اليد اليسرى مضبوطة على «السحب فقط»، فبقية إيماءاتها متوقفة.</string>
+  <string name="swipes_are_left">السحب في الاتجاهات الأربعة باليد اليسرى فقط.</string>
 </resources>

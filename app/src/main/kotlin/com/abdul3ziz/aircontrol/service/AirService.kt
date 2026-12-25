@@ -112,11 +112,13 @@ class AirService : Service() {
     if (prev.lang != s.lang) updateNotif()
     maybeCamera()
   }
+  private fun chosen(s: Settings) = when (s.hands) { "left" -> curLeft; "both" -> true; else -> !curLeft }
   private fun cfgFrom(s: Settings): GestureConfig {
-    val swipeOnly = !Bus.practice.value && curLeft && s.leftScope == "swipe"
+    // Swipes belong to the left hand and always work with it. Its other gestures follow the hand settings.
+    val swipeOnly = curLeft && (!chosen(s) || (!Bus.practice.value && s.leftScope == "swipe"))
     return GestureConfig(
-      pointer = if (Bus.practice.value) Bus.practiceCursor.value else s.cursorOn && !swipeOnly,
-      extras = !swipeOnly)
+      pointer = !swipeOnly && if (Bus.practice.value) Bus.practiceCursor.value else s.cursorOn,
+      extras = !swipeOnly, swipes = curLeft)
   }
   private fun newEngine(s: Settings) {
     engine = GestureEngine(cfgFrom(s))
@@ -196,7 +198,7 @@ class AirService : Service() {
     val s = cfgNow
     val t = SystemClock.uptimeMillis()
     val left = f != null && gate.isLeft(t, f.right != s.swapHand, f.score)
-    val allowed = f != null && when (s.hands) { "left" -> left; "both" -> true; else -> !left }
+    val allowed = f != null && (left || s.hands != "left")
     // Each hand has its own actions and scope: start clean when the other one takes over.
     if (allowed && left != curLeft) { curLeft = left; newEngine(s) }
     val ff = if (allowed) f else null
@@ -222,7 +224,6 @@ class AirService : Service() {
     if (Bus.paused.value) return
     if (Bus.practice.value) {
       Bus.detected.value = g.name
-      if (cfgNow.haptics) AirAccessibility.instance?.haptic()
       return
     }
     val prof = activeProfile() ?: return
@@ -243,9 +244,9 @@ class AirService : Service() {
         }
         val prof = activeProfile() ?: return
         when (ev) {
-          is Ev.Pointer -> if (act(prof, GestureId.INDEX) == ActionId.CURSOR) Bus.cursor.value = Triple(ev.x, ev.y, true)
-          is Ev.Click -> if (act(prof, GestureId.INDEX) == ActionId.CURSOR) {
-            Exec.tap(ev.x, ev.y); Bus.clickFlash.value = SystemClock.uptimeMillis(); log(GestureId.PINCH, ActionId.CLICK)
+          is Ev.Pointer -> Bus.cursor.value = Triple(ev.x, ev.y, true)
+          is Ev.Click -> {
+            Exec.tap(ev.x, ev.y); Bus.clickFlash.value = SystemClock.uptimeMillis(); log(GestureId.INDEX, ActionId.CLICK)
           }
           is Ev.Scroll -> if (act(prof, GestureId.TWO) == ActionId.SCROLL) { Exec.scroll(ev.dy); log(GestureId.TWO, ActionId.SCROLL) }
           else -> {}
@@ -271,7 +272,6 @@ class AirService : Service() {
     }
     if (a != ActionId.NONE) {
       log(g, a); Bus.lastGesture.value = g.name; Bus.lastAction.value = a.name
-      if (cfgNow.haptics) AirAccessibility.instance?.haptic()
     }
   }
   private fun log(g: GestureId, a: ActionId) { EventLog.add(g.name, a.name, Bus.activePkg.value) }

@@ -122,7 +122,8 @@ class CursorView(ctx: Context, private val screen: () -> Pair<Int, Int>) : View(
   private val flashP = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 6f; color = Color.parseColor("#FFC107") }
   private var pos: Triple<Float, Float, Boolean>? = null
   private var flashUntil = 0L
-  fun set(c: Triple<Float, Float, Boolean>?) { pos = c; invalidate() }
+  private var drawX = -1f; private var drawY = -1f; private var drawT = 0L
+  fun set(c: Triple<Float, Float, Boolean>?) { pos = c; if (c == null) drawX = -1f; invalidate() }
   fun flash() { flashUntil = SystemClock.uptimeMillis() + 450; invalidate() }
   override fun onDraw(canvas: Canvas) {
     val p = pos ?: return
@@ -130,7 +131,13 @@ class CursorView(ctx: Context, private val screen: () -> Pair<Int, Int>) : View(
     // Drawn in screen coordinates, the same ones the click uses, whatever the status bar or notch.
     getLocationOnScreen(origin)
     val (sw, sh) = screen()
-    val x = p.first * sw - origin[0]; val y = p.second * sh - origin[1]
+    // Glide between camera results, which arrive slower than the screen refreshes.
+    val time = SystemClock.uptimeMillis()
+    val step = if (drawX < 0f) 1f else 1f - kotlin.math.exp(-(time - drawT).coerceIn(0, 100) / 30f)
+    if (drawX < 0f) { drawX = p.first; drawY = p.second } else { drawX += (p.first - drawX) * step; drawY += (p.second - drawY) * step }
+    drawT = time
+    if (abs(p.first - drawX) + abs(p.second - drawY) > 0.001f) postInvalidateOnAnimation()
+    val x = drawX * sw - origin[0]; val y = drawY * sh - origin[1]
     val u = resources.displayMetrics.density
     ring.strokeWidth = 2.5f * u; flashP.strokeWidth = 4f * u
     canvas.drawCircle(x, y, 7f * u, dot)

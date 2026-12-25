@@ -1,26 +1,42 @@
 package com.abdul3ziz.aircontrol.gestures
 
 import kotlin.math.abs
+import kotlin.math.hypot
 
+/**
+ * Moves the cursor like a touchpad: by how far the fingertip travels measured in hand sizes, so the
+ * effort is the same near or far, and quick movements travel further than slow ones.
+ */
 class PointerEngine(private val cfg: GestureConfig) {
   private val filt = OneEuro2(cfg.cursorMc, cfg.cursorBeta)
   private var cx = 0.5f; private var cy = 0.5f; private var shown = false
+  private var lastX = 0f; private var lastY = 0f; private var lastT = -1L
   private val hist = ArrayDeque<Triple<Long, Float, Float>>()
   private var anchorY = -1f; private var lastDir = 0; private var lastScrollT = -1L
-  private fun map(v: Float) = ((v - cfg.regionMin) / (cfg.regionMax - cfg.regionMin)).coerceIn(0f, 1f)
-  fun move(t: Long, x: Float, y: Float): List<Ev> {
-    val (fx, fy) = filt.f(map(x), map(y), t)
-    if (!shown || abs(fx - cx) > cfg.deadZone || abs(fy - cy) > cfg.deadZone) { cx = fx; cy = fy; shown = true }
+
+  /** [x] and [y] are the fingertip in frame-height units, [size] the visible hand size. */
+  fun move(t: Long, x: Float, y: Float, size: Float): List<Ev> {
+    val (fx, fy) = filt.f(x, y, t)
+    if (lastT >= 0 && t > lastT) {
+      val dx = fx - lastX; val dy = fy - lastY
+      val speed = hypot(dx, dy) / size / ((t - lastT) / 1000f)
+      // Nearly still: damp the tremor. Fast: travel further.
+      val gain = (speed / cfg.stillSpeed).coerceAtMost(1f) * (0.75f + 0.35f * speed).coerceAtMost(1.9f)
+      cx = (cx + dx * gain / (size * cfg.reachX).coerceIn(0.12f, 0.4f)).coerceIn(0f, 1f)
+      cy = (cy + dy * gain / (size * cfg.reachY).coerceIn(0.16f, 0.5f)).coerceIn(0f, 1f)
+    }
+    lastX = fx; lastY = fy; lastT = t; shown = true
     hist.addLast(Triple(t, cx, cy)); while (hist.isNotEmpty() && t - hist.first().first > 400) hist.removeFirst()
     return listOf(Ev.Pointer(cx, cy))
   }
+
   /** Where the cursor was before the fingers started closing. */
   fun positionBefore(t: Long): Pair<Float, Float> {
     val p = hist.lastOrNull { it.first <= t - cfg.clickRollbackMs } ?: hist.firstOrNull()
     return (p?.second ?: cx) to (p?.third ?: cy)
   }
   /** Keeps the cursor exactly on a point, for the whole time the fingers touch. */
-  fun pin(x: Float, y: Float) { cx = x; cy = y; hist.clear(); filt.reset() }
+  fun pin(x: Float, y: Float) { cx = x; cy = y; hist.clear(); filt.reset(); lastT = -1 }
   fun current(): Ev = Ev.Pointer(cx, cy)
   val visible get() = shown
   fun scroll(t: Long, py: Float): List<Ev> {
@@ -34,6 +50,6 @@ class PointerEngine(private val cfg: GestureConfig) {
     }
     return emptyList()
   }
-  fun release() { shown = false; filt.reset(); hist.clear(); anchorY = -1f }
-  fun reset() { release(); cx = 0.5f; cy = 0.5f }
+  /** The cursor keeps its place, so pointing again continues from there. */
+  fun release() { shown = false; filt.reset(); hist.clear(); anchorY = -1f; lastT = -1 }
 }

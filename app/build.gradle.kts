@@ -9,7 +9,7 @@ android {
   compileSdk = 36
   defaultConfig {
     applicationId = "com.abdul3ziz.aircontrol"
-    minSdk = 26; targetSdk = 36; versionCode = 7; versionName = "1.3.0"
+    minSdk = 26; targetSdk = 36; versionCode = 8; versionName = "1.4.0"
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
   }
   signingConfigs {

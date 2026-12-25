@@ -48,6 +48,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
         mode == null -> true
         mode == Pose.OPEN && raw == Pose.OTHER -> t - candSince >= 200
         mode == Pose.OPEN -> candCount >= 3
+        mode == Pose.INDEX && raw == Pose.OTHER -> t - candSince >= 150
         else -> candCount >= 2
       }
       if (enough) switchMode(raw, t, out)
@@ -66,12 +67,13 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
           out.add(Ev.Touch(m)); fired = true; lastCommand = t
         }
       Pose.FIST, Pose.THUMB_UP, Pose.THUMB_DOWN -> if (!fired) {
-        holdProgress = ((t - modeSince).toFloat() / cfg.holdMs).coerceIn(0f, 1f)
-        if (!settling && still && t - modeSince >= cfg.holdMs && t - lastCommand >= cfg.cooldownMs) {
+        val wait = if (m == Pose.FIST) cfg.holdMs else cfg.thumbMs
+        holdProgress = ((t - modeSince).toFloat() / wait).coerceIn(0f, 1f)
+        if (!settling && still && t - modeSince >= wait && t - lastCommand >= cfg.cooldownMs) {
           out.add(Ev.Hold(m)); fired = true; lastCommand = t; holdProgress = 0f
         }
       }
-      Pose.OPEN -> swipe(t, speed, out)
+      Pose.OPEN -> if (cfg.swipes) swipe(t, speed, out)
       Pose.OTHER -> {}
     }
     return out
@@ -98,7 +100,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     if (!cfg.pointer || mode != Pose.INDEX) return false
     if (!pinching && HandMath.othersOpen(f)) return false
     val d = HandMath.pinchDist(f)
-    if (d >= (if (pinching) cfg.pinchOpen else cfg.pinchClose)) return false
+    if (d >= (if (pinching) cfg.clickOpen else cfg.clickClose)) return false
     return pinching || HandMath.indexReaches(f)
   }
 
@@ -106,6 +108,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     // While clicking, the bent index must not be read as another gesture.
     if (cfg.pointer && mode == Pose.INDEX && (contact || pinching ||
         (HandMath.pinchDist(f) < 0.8f && HandMath.indexReaches(f) && !HandMath.othersOpen(f)))) return Pose.INDEX
+    // A lifted little finger or a relaxed thumb must not make the cursor stutter.
+    if (cfg.pointer && mode == Pose.INDEX && HandMath.stillPointing(f)) return Pose.INDEX
     val p = HandMath.pose(f, cfg.pinchClose, cfg.pinchOpen, mode == Pose.PINCH, mode, true)
     return when {
       p == Pose.OPEN -> p
@@ -135,7 +139,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     if (contact && ptr.visible) {
       contactCount++
       // A clear touch clicks at once; a borderline one needs a second frame.
-      if (contactCount >= 2 || HandMath.pinchDist(f) < cfg.pinchClose * 0.85f) {
+      if (contactCount >= 2 || HandMath.pinchDist(f) < cfg.clickClose * 0.8f) {
         val (x, y) = ptr.positionBefore(t)
         ptr.pin(x, y); pinching = true; contactCount = 0; openCount = 0
         out.add(ptr.current()); out.add(Ev.Click(x, y))
@@ -144,7 +148,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     }
     contactCount = 0
     if (ptr.visible && (settling || t - releasedAt < 120)) out.add(ptr.current())
-    else if (!settling) out.addAll(ptr.move(t, f.lm[8].x, f.lm[8].y))
+    else if (!settling) out.addAll(ptr.move(t, f.lm[8].x * f.aspect, f.lm[8].y, size))
   }
 
   private fun swipe(t: Long, speed: Float, out: MutableList<Ev>) {
@@ -187,7 +191,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private fun opposite(d: Dir) = when (d) { Dir.UP -> Dir.DOWN; Dir.DOWN -> Dir.UP; Dir.LEFT -> Dir.RIGHT; Dir.RIGHT -> Dir.LEFT }
 
   private fun softReset() {
-    hist.clear(); ptr.reset()
+    hist.clear(); ptr.release()
     mode = null; candidate = null; candCount = 0; size = 0f
     ready = false; restSince = -1; fired = false; holdProgress = 0f
     pinching = false; contactCount = 0; openCount = 0

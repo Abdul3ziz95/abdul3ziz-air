@@ -71,6 +71,18 @@ object HandArt {
     return Art(hand(rest, i, a), ripple(MEET[i].first, MEET[i].second, (p - 0.35f) / 0.35f))
   }
 
+  /** Side view: four fingers fold into four bars and the thumb alone stands up (or down). */
+  private fun thumb(p: Float, down: Boolean): Art {
+    val a = smooth(p / 0.45f)
+    val end = mix(94f, 76f, a)
+    val l = mutableListOf(Line(floatArrayOf(30f, 56f, 44f, 52f, 54f, 52f, 54f, 89f, 42f, 89f, 30f, 80f), 8f, false, true))
+    for (i in 0..3) { val y = 55f + i * 11f; l.add(Line(floatArrayOf(52f, y, end - i * 2f, y), 8.5f, false)) }
+    l.add(Line(floatArrayOf(36f, 62f, 35f, 40f, 38f, 16f), 13f, true))
+    l.addAll(arrow(15f, 50f, 15f, 20f))
+    val art = Art(l, emptyList())
+    return if (down) Art(move(art.lines, 0f, 0f, 1f, true), emptyList()) else art
+  }
+
   private fun face(p: Float): Art {
     val a = pulse(p); val n = 32
     fun oval(cx: Float, cy: Float, rx: Float, ry: Float) = FloatArray((n + 1) * 2) { i ->
@@ -96,8 +108,8 @@ object HandArt {
       "SWIPE_LEFT" -> Art(move(hand(OPEN), -travel, -8f, 0.7f) + arrow(72f, 90f, 28f, 90f), emptyList())
       "SWIPE_RIGHT" -> Art(move(hand(OPEN), travel, -8f, 0.7f) + arrow(28f, 90f, 72f, 90f), emptyList())
       "FIST" -> { val a = pulse(p); Art(hand(floatArrayOf(a, a, a, a), thumbIn = a), emptyList()) }
-      "THUMB_UP" -> Art(move(hand(SHUT, thumbUp = 1f), 0f, -pulse(p) * 6f, 0.95f), emptyList())
-      "THUMB_DOWN" -> Art(move(hand(SHUT, thumbUp = 1f), 0f, pulse(p) * 6f, 0.95f, true), emptyList())
+      "THUMB_UP" -> thumb(p, false)
+      "THUMB_DOWN" -> thumb(p, true)
       "INDEX" -> {
         val t = p * 2f * PI.toFloat(); val dx = 9f * cos(t); val dy = 5f * sin(t)
         Art(move(hand(POINT), dx, 8f + dy, 0.82f), listOf(Dot(35f + dx, 24f + dy, 5f, 1f, false), Dot(35f + dx, 24f + dy, 9f, 0.5f, true)))

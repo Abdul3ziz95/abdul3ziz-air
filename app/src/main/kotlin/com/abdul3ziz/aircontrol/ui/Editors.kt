@@ -168,7 +168,6 @@ fun SettingsScreen(go: (String) -> Unit) {
       AppCompatDelegate.setApplicationLocales(if (it == "system") LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(it))
     }
     DropRow(stringResource(R.string.theme), listOf("system" to stringResource(R.string.system), "light" to stringResource(R.string.light), "dark" to stringResource(R.string.dark)), s.theme) { up { x -> x.copy(theme = it) } }
-    SwitchRow(stringResource(R.string.haptics), s.haptics) { up { x -> x.copy(haptics = it) } }
     Section(stringResource(R.string.gestures_sec))
     Text(stringResource(R.string.tuned_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedButton(onClick = { go("gestures") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.customize_btn)) }
