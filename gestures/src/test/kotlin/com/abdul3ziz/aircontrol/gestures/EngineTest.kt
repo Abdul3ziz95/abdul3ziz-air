@@ -161,13 +161,10 @@ class EngineTest {
     assertFalse(r.out.contains(Ev.PointerEnd))
   }
   @Test fun noClickWithoutTheCursor() { assertFalse(cursorRig().hold(600).hold(600, "click").out.any { it is Ev.Click }) }
-  @Test fun aHandThatMayNotSwipeStillDoesEverythingElse() {
-    val e = GestureEngine(GestureConfig(pointer = true)); val out = mutableListOf<Ev>()
-    for (i in 0..20) out.addAll(e.update(i * 33L, hand(0.3f, 0.5f), false))
-    for (i in 1..6) out.addAll(e.update(700 + i * 33L, hand(0.3f + i * 0.05f, 0.5f), false))
-    assertTrue(out.none { it is Ev.Swipe })
-    for (i in 0..10) out.addAll(e.update(1000 + i * 33L, hand(0.5f, 0.5f, pose = "index"), false))
-    assertTrue(out.any { it is Ev.Pointer })
+  @Test fun swipeOnlyModeStillSwipesAndNothingElse() {
+    val r = Rig(GestureEngine(GestureConfig(pointer = false, extras = false)))
+    r.hold(300).move(0.3f, 0f).hold(800, "fist").hold(800, "up").hold(500, "index")
+    assertEquals(listOf<Ev>(Ev.Swipe(Dir.RIGHT)), r.out)
   }
   @Test fun lostTolerance() {
     val e = GestureEngine(); e.update(0, hand(0.5f, 0.5f))
@@ -178,17 +175,15 @@ class EngineTest {
     val e = GestureEngine(); e.update(0, hand(0.5f, 0.5f)); e.update(4000, null)
     assertEquals(GestureConfig().idleFps, e.fpsNow)
   }
-  @Test fun onlyTheLeftHandPasses() {
-    val g = HandGate()
-    assertTrue((0..10).all { g.accept(it * 33L, false, 0.97f) })
-    val r = HandGate()
-    assertTrue((0..10).none { r.accept(it * 33L, true, 0.97f) })
+  @Test fun handsAreToldApart() {
+    val l = HandGate(); assertTrue((0..10).all { l.isLeft(it * 33L, false, 0.97f) })
+    val r = HandGate(); assertTrue((0..10).none { r.isLeft(it * 33L, true, 0.97f) })
   }
   @Test fun oneWrongFrameDoesNotFlipTheHand() {
-    val g = HandGate(); (0..5).forEach { g.accept(it * 33L, false, 0.97f) }
-    assertTrue(g.accept(200, true, 0.9f))
-    val r = HandGate(); (0..5).forEach { r.accept(it * 33L, true, 0.97f) }
-    assertFalse(r.accept(200, false, 0.9f))
+    val g = HandGate(); (0..5).forEach { g.isLeft(it * 33L, false, 0.97f) }
+    assertTrue(g.isLeft(200, true, 0.9f))
+    val r = HandGate(); (0..5).forEach { r.isLeft(it * 33L, true, 0.97f) }
+    assertFalse(r.isLeft(200, false, 0.9f))
   }
   @Test fun mouthFiresOnceUntilClosed() {
     val m = MouthTrigger(); var n = 0

@@ -186,7 +186,7 @@
   <string name="tour_does">وظيفتها:</string>
   <string name="tour_try">جرّبها الآن</string>
   <string name="tour_try_face">انظر إلى الكاميرا وافتح فمك</string>
-  <string name="tour_show_hand">ارفع يدك اليسرى أمام الكاميرا الأمامية</string>
+  <string name="tour_show_hand">ارفع يدك المختارة أمام الكاميرا الأمامية</string>
   <string name="tour_done_ok">✓ أحسنت! تم التعرف عليها</string>
   <string name="tour_need_cam">امنح إذن الكاميرا لتجربة الإيماءة</string>
   <string name="tour_buttons">الأزرار والإعدادات</string>
@@ -210,7 +210,7 @@
   <string name="gd_click_off">فعّل المؤشر: السبابة تحركه، ولمسها بالإبهام ينقر.</string>
   <string name="test_tip">ضع يدك على بعد 30 إلى 60 سم من الكاميرا في إضاءة جيدة.</string>
   <string name="hand_found_long">يدك ظاهرة أمام الكاميرا</string>
-  <string name="hand_show">ارفع يدك اليسرى أمام الكاميرا الأمامية</string>
+  <string name="hand_show">ارفع يدك أمام الكاميرا الأمامية</string>
   <string name="duration_title">مدة التشغيل</string>
   <string name="dur_30">30 دقيقة</string>
   <string name="dur_60">ساعة واحدة</string>
@@ -226,11 +226,24 @@
   <string name="tour_click">النقر على مكان المؤشر</string>
   <string name="tour_two">تمرير الصفحة (حرّك إصبعيك للأعلى والأسفل)</string>
   <string name="g_none">—</string>
-  <string name="use_left">السحب في الاتجاهات الأربعة باليد اليسرى فقط</string>
   <string name="left_found">اليسرى مكتشفة</string>
-  <string name="right_ignored">يمنى (لا تسحب)</string>
   <string name="log_auto">يُحذف السجل تلقائياً كل 5 دقائق.</string>
-  <string name="extras_enable">الإيماءات الإضافية (لمس الأصابع والقبضة والإبهام وإصبعان)</string>
-  <string name="swap_hand">يدي اليسرى لا تُلتقط: اعكس تمييز اليدين</string>
-  <string name="left_all">اليد اليسرى لكل الإيماءات (وليس السحب فقط)</string>
+  <string name="swap_hand">عكس تمييز اليدين</string>
+  <string name="wrong_hand">هذه اليد غير مفعّلة (غيّرها من الإعدادات)</string>
+  <string name="right_found">اليمنى مكتشفة</string>
+  <string name="hand_disabled">(غير مفعّلة)</string>
+  <string name="hands_sec">اليدان</string>
+  <string name="active_hand">اليد المستخدمة</string>
+  <string name="only_right">اليمنى فقط</string>
+  <string name="only_left">اليسرى فقط</string>
+  <string name="both_hands">كلتا اليدين</string>
+  <string name="left_scope">إيماءات اليد اليسرى</string>
+  <string name="scope_all">كل الإيماءات</string>
+  <string name="scope_swipe">السحب فقط</string>
+  <string name="swap_hand_note">تُعرَّف اليمنى على أنها يسرى، واليسرى على أنها يمنى.</string>
+  <string name="tab_right_hand">اليد اليمنى</string>
+  <string name="tab_left_hand">اليد اليسرى</string>
+  <string name="left_disabled_note">اليد اليسرى غير مفعّلة حالياً. فعّلها من الإعدادات ← اليد المستخدمة.</string>
+  <string name="right_disabled_note">اليد اليمنى غير مفعّلة حالياً. فعّلها من الإعدادات ← اليد المستخدمة.</string>
+  <string name="left_swipe_note">اليد اليسرى مضبوطة على «السحب فقط»، فبقية إيماءاتها متوقفة.</string>
 </resources>

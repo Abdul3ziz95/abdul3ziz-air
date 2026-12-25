@@ -141,6 +141,7 @@ fun Tour() {
               Heading(stringResource(R.string.tour_perms), stringResource(R.string.tour_perms_body))
               PermRow(stringResource(R.string.camera_perm), stringResource(R.string.camera_why), cam) { camL.launch(Manifest.permission.CAMERA) }
               PermRow(stringResource(R.string.a11y_perm), stringResource(R.string.a11y_why), a11y) { runCatching { ctx.startActivity(Intent(SystemSettings.ACTION_ACCESSIBILITY_SETTINGS)) } }
+              HandPicker(s.hands) { scope.launch { App.store.setSettings(s.copy(hands = it)) } }
               if (!a11y) Text(stringResource(R.string.restricted_body), style = MaterialTheme.typography.bodySmall)
               if (android.os.Build.VERSION.SDK_INT >= 33 && !hasNotif(ctx)) TextButton(onClick = { notifL.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(stringResource(R.string.notif_perm)) }
             }
@@ -195,7 +196,7 @@ private fun Practice(key: String, cam: Boolean, askCam: () -> Unit) {
   Heading(locKey("g_" + name), locKey("gd_" + name))
   Text(stringResource(R.string.tour_does) + " " + locKey("tour_" + name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
   Text(
-    stringResource(when { !cam -> R.string.tour_need_cam; ok -> R.string.tour_done_ok; key == "FACE" -> R.string.tour_try_face; other && (key.startsWith("SWIPE") || !hand) -> R.string.use_left; hand -> R.string.tour_try; else -> R.string.tour_show_hand }),
+    stringResource(when { !cam -> R.string.tour_need_cam; ok -> R.string.tour_done_ok; key == "FACE" -> R.string.tour_try_face; other -> R.string.wrong_hand; hand -> R.string.tour_try; else -> R.string.tour_show_hand }),
     color = if (ok) GOOD else MaterialTheme.colorScheme.onSurfaceVariant,
     style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 18.dp))
   if (!cam) Button(onClick = askCam) { Text(stringResource(R.string.grant)) }

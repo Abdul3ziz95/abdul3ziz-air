@@ -172,10 +172,12 @@ fun SettingsScreen(go: (String) -> Unit) {
     Section(stringResource(R.string.gestures_sec))
     Text(stringResource(R.string.tuned_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedButton(onClick = { go("gestures") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.customize_btn)) }
-    SwitchRow(stringResource(R.string.extras_enable), s.extrasOn) { up { x -> x.copy(extrasOn = it) } }
     SwitchRow(stringResource(R.string.face_enable), s.faceOn) { up { x -> x.copy(faceOn = it) } }
-    SwitchRow(stringResource(R.string.left_all), s.leftAll) { up { x -> x.copy(leftAll = it) } }
+    Section(stringResource(R.string.hands_sec))
+    HandPicker(s.hands) { up { x -> x.copy(hands = it) } }
+    DropRow(stringResource(R.string.left_scope), listOf("all" to stringResource(R.string.scope_all), "swipe" to stringResource(R.string.scope_swipe)), s.leftScope) { up { x -> x.copy(leftScope = it) } }
     SwitchRow(stringResource(R.string.swap_hand), s.swapHand) { up { x -> x.copy(swapHand = it) } }
+    Text(stringResource(R.string.swap_hand_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Section(stringResource(R.string.cursor_sec))
     SwitchRow(stringResource(R.string.cursor_enable), s.cursorOn) { up { x -> x.copy(cursorOn = it) } }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -253,4 +255,9 @@ fun About() {
     val crash = remember { runCatching { java.io.File(ctx.filesDir, "crash.txt").readText() }.getOrNull() }
     crash?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) } }
   }
+}
+
+@Composable
+fun HandPicker(value: String, onPick: (String) -> Unit) {
+  DropRow(stringResource(R.string.active_hand), listOf("right" to stringResource(R.string.only_right), "left" to stringResource(R.string.only_left), "both" to stringResource(R.string.both_hands)), value, onPick)
 }

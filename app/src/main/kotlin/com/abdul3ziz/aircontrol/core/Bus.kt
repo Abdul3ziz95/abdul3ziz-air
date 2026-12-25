@@ -23,8 +23,10 @@ object Bus {
   val practice = MutableStateFlow(false)
   val detected = MutableStateFlow<String?>(null)
   val practiceCursor = MutableStateFlow(false)
-  /** A hand is in view but it is the right one, which is ignored. */
+  /** A hand is in view but it is not one of the enabled hands. */
   val otherHand = MutableStateFlow(false)
+  /** Which hand is in view: true for the left one, null when there is none. */
+  val handLeft = MutableStateFlow<Boolean?>(null)
   /** Wall-clock end of the timed session, 0 when it runs until stopped. */
   val sessionEnd = MutableStateFlow(0L)
   val bubbleHidden = MutableStateFlow(false)

@@ -186,7 +186,7 @@
   <string name="tour_does">Does:</string>
   <string name="tour_try">Try it now</string>
   <string name="tour_try_face">Look at the camera and open your mouth</string>
-  <string name="tour_show_hand">Raise your left hand in front of the front camera</string>
+  <string name="tour_show_hand">Raise your chosen hand in front of the front camera</string>
   <string name="tour_done_ok">✓ Recognised</string>
   <string name="tour_need_cam">Grant the camera permission to try</string>
   <string name="tour_buttons">Buttons and settings</string>
@@ -210,7 +210,7 @@
   <string name="gd_click_off">Turn the cursor on: the index finger moves it and a thumb touch clicks.</string>
   <string name="test_tip">Keep your hand 30 to 60 cm from the camera in good light.</string>
   <string name="hand_found_long">Your hand is in view</string>
-  <string name="hand_show">Raise your left hand in front of the camera</string>
+  <string name="hand_show">Raise your hand in front of the camera</string>
   <string name="duration_title">Run for</string>
   <string name="dur_30">30 minutes</string>
   <string name="dur_60">1 hour</string>
@@ -226,11 +226,24 @@
   <string name="tour_click">Click at the cursor</string>
   <string name="tour_two">Scroll (move two fingers up and down)</string>
   <string name="g_none">—</string>
-  <string name="use_left">The four swipes work with the left hand only</string>
   <string name="left_found">Left hand detected</string>
-  <string name="right_ignored">Right hand (no swipes)</string>
   <string name="log_auto">The log is erased automatically every 5 minutes.</string>
-  <string name="extras_enable">Extra gestures (finger touches, fist, thumbs, two fingers)</string>
-  <string name="swap_hand">Left hand not picked up: swap hand detection</string>
-  <string name="left_all">Left hand for every gesture, not only swipes</string>
+  <string name="swap_hand">Swap hand detection</string>
+  <string name="wrong_hand">This hand is not enabled (change it in Settings)</string>
+  <string name="right_found">Right hand detected</string>
+  <string name="hand_disabled">(not enabled)</string>
+  <string name="hands_sec">Hands</string>
+  <string name="active_hand">Active hand</string>
+  <string name="only_right">Right only</string>
+  <string name="only_left">Left only</string>
+  <string name="both_hands">Both hands</string>
+  <string name="left_scope">Left hand gestures</string>
+  <string name="scope_all">All gestures</string>
+  <string name="scope_swipe">Swipes only</string>
+  <string name="swap_hand_note">The right hand is read as left, and the left as right.</string>
+  <string name="tab_right_hand">Right hand</string>
+  <string name="tab_left_hand">Left hand</string>
+  <string name="left_disabled_note">The left hand is not enabled. Turn it on in Settings, Active hand.</string>
+  <string name="right_disabled_note">The right hand is not enabled. Turn it on in Settings, Active hand.</string>
+  <string name="left_swipe_note">The left hand is set to swipes only, so its other gestures are off.</string>
 </resources>

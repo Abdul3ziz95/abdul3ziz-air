@@ -17,6 +17,9 @@ import java.io.File
 enum class GestureId { FACE, PINCH, TOUCH_MIDDLE, TOUCH_RING, TOUCH_PINKY, SWIPE_UP, SWIPE_DOWN, SWIPE_LEFT, SWIPE_RIGHT, FIST, THUMB_UP, THUMB_DOWN, INDEX, TWO }
 enum class ActionId { NEXT_VIDEO, PREV_VIDEO, SWIPE_LEFT, SWIPE_RIGHT, PAUSE, PLAY, TOGGLE_PLAY, VOL_UP, VOL_DOWN, BACK, HOME, RECENTS, NOTIFS, SCREENSHOT, TAP_CENTER, CURSOR, SCROLL, CLICK, LIKE, NONE }
 
+/** Each hand has its own actions; the right hand keeps the plain name. The face is not a hand. */
+fun mapKey(g: GestureId, left: Boolean) = if (left && g != GestureId.FACE) "L:" + g.name else g.name
+
 @Serializable
 data class Profile(val id: String, val name: String, val packages: List<String> = emptyList(), val map: Map<String, String> = emptyMap(), val enabled: Boolean = true, val mediaTapFallback: Boolean = true)
 
@@ -45,7 +48,10 @@ data class Settings(
   val swipeDist: Float = 0.16f, val swipeVel: Float = 0.55f, val holdMs: Int = 500, val cooldownMs: Int = 700,
   val pinchClose: Float = 0.30f, val mirror: Boolean = true, val hand: String = "any",
   val handMin: Float = 0.06f, val handMax: Float = 0.60f, val lowLight: Boolean = false,
-  val bubbleOn: Boolean = false, val cursorOn: Boolean = false, val faceOn: Boolean = true, val tourDone: Boolean = false, val sessionMin: Int = 0, val extrasOn: Boolean = true, val swapHand: Boolean = false, val leftAll: Boolean = false, val bubbleSize: Int = 64, val bubbleAlpha: Float = 0.9f, val bubbleX: Int = 20, val bubbleY: Int = 300,
+  val bubbleOn: Boolean = false, val cursorOn: Boolean = false, val faceOn: Boolean = true, val tourDone: Boolean = false, val sessionMin: Int = 0, /** "right", "left" or "both". */
+  val hands: String = "right",
+  /** What the left hand does: "all" gestures or "swipe" only. */
+  val leftScope: String = "all", val swapHand: Boolean = false, val bubbleSize: Int = 64, val bubbleAlpha: Float = 0.9f, val bubbleX: Int = 20, val bubbleY: Int = 300,
   val deadZone: Float = 0.006f, val cursorMc: Float = 1.2f, val scrollStep: Float = 0.07f, val haptics: Boolean = true)
 
 class Store(ctx: Context) {

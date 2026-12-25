@@ -31,6 +31,7 @@ import com.abdul3ziz.aircontrol.data.ActionId
 import com.abdul3ziz.aircontrol.data.Defaults
 import com.abdul3ziz.aircontrol.data.EventLog
 import com.abdul3ziz.aircontrol.data.GestureId
+import com.abdul3ziz.aircontrol.data.mapKey
 import com.abdul3ziz.aircontrol.data.Profile
 import com.abdul3ziz.aircontrol.data.Recorder
 import com.abdul3ziz.aircontrol.data.Settings
@@ -59,6 +60,7 @@ class AirService : Service() {
   private var mouth = MouthTrigger()
   private var engine: GestureEngine? = null
   private var gate = HandGate()
+  private var curLeft = false
   private var cfgNow = Settings()
   private var profiles = listOf<Profile>()
   private var cameraOn = false
@@ -110,9 +112,12 @@ class AirService : Service() {
     if (prev.lang != s.lang) updateNotif()
     maybeCamera()
   }
-  private fun cfgFrom(s: Settings) = GestureConfig(
-    pointer = if (Bus.practice.value) Bus.practiceCursor.value else s.cursorOn,
-    extras = Bus.practice.value || s.extrasOn)
+  private fun cfgFrom(s: Settings): GestureConfig {
+    val swipeOnly = !Bus.practice.value && curLeft && s.leftScope == "swipe"
+    return GestureConfig(
+      pointer = if (Bus.practice.value) Bus.practiceCursor.value else s.cursorOn && !swipeOnly,
+      extras = !swipeOnly)
+  }
   private fun newEngine(s: Settings) {
     engine = GestureEngine(cfgFrom(s))
     // The old engine can no longer take its cursor down, so do it here.
@@ -177,7 +182,7 @@ class AirService : Service() {
   }
   private fun stopCamera() {
     cam?.stop(); hand?.close(); face?.close(); cam = null; hand = null; face = null; cameraOn = false
-    Bus.hand.value = false; Bus.otherHand.value = false; Bus.holdProgress.value = 0f; Bus.frame.value = null; Bus.cursor.value = null; Bus.fps.value = 0
+    Bus.hand.value = false; Bus.otherHand.value = false; Bus.handLeft.value = null; Bus.holdProgress.value = 0f; Bus.frame.value = null; Bus.cursor.value = null; Bus.fps.value = 0
   }
   private fun tickFps() {
     fpsCount++
@@ -190,11 +195,14 @@ class AirService : Service() {
     if (!cameraOn) return
     val s = cfgNow
     val t = SystemClock.uptimeMillis()
-    // The four swipes belong to the left hand; the rest too only if the user asks for it.
-    val left = f != null && gate.accept(t, f.right != s.swapHand, f.score)
-    val ff = if (left || !s.leftAll) f else null
-    Bus.otherHand.value = f != null && !left
-    val evs = engine?.update(t, ff, left) ?: emptyList()
+    val left = f != null && gate.isLeft(t, f.right != s.swapHand, f.score)
+    val allowed = f != null && when (s.hands) { "left" -> left; "both" -> true; else -> !left }
+    // Each hand has its own actions and scope: start clean when the other one takes over.
+    if (allowed && left != curLeft) { curLeft = left; newEngine(s) }
+    val ff = if (allowed) f else null
+    Bus.otherHand.value = f != null && !allowed
+    Bus.handLeft.value = if (f == null) null else left
+    val evs = engine?.update(t, ff) ?: emptyList()
     Bus.hand.value = ff != null
     Bus.frame.value = ff
     Bus.pose.value = engine?.lastPose?.name ?: ""
@@ -208,7 +216,7 @@ class AirService : Service() {
     for (ev in evs) dispatch(ev)
   }
   private fun act(prof: Profile, g: GestureId): ActionId =
-    runCatching { ActionId.valueOf(prof.map[g.name] ?: Defaults.map[g.name] ?: "NONE") }.getOrDefault(ActionId.NONE)
+    runCatching { ActionId.valueOf(prof.map[mapKey(g, curLeft)] ?: Defaults.map[g.name] ?: "NONE") }.getOrDefault(ActionId.NONE)
   /** A recognised gesture: reported to the tour while practising, executed otherwise. */
   private fun onGesture(g: GestureId) {
     if (Bus.paused.value) return

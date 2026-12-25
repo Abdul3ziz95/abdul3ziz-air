@@ -18,6 +18,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import com.abdul3ziz.aircontrol.data.Settings
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,6 +62,7 @@ import com.abdul3ziz.aircontrol.data.ActionId
 import com.abdul3ziz.aircontrol.data.Defaults
 import com.abdul3ziz.aircontrol.data.EventLog
 import com.abdul3ziz.aircontrol.data.GestureId
+import com.abdul3ziz.aircontrol.data.mapKey
 import com.abdul3ziz.aircontrol.data.Recorder
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -75,7 +77,7 @@ private val CONNECTIONS = listOf(0 to 1, 1 to 2, 2 to 3, 3 to 4, 0 to 5, 5 to 6,
 fun Debug() {
   val ctx = LocalContext.current
   val frame by Bus.frame.collectAsState(); val fps by Bus.fps.collectAsState()
-  val cam by Bus.camState.collectAsState(); val hand by Bus.hand.collectAsState(); val other by Bus.otherHand.collectAsState()
+  val cam by Bus.camState.collectAsState(); val hand by Bus.hand.collectAsState(); val other by Bus.otherHand.collectAsState(); val handLeft by Bus.handLeft.collectAsState()
   DisposableEffect(Unit) { Bus.debugOpen.value = true; onDispose { Bus.debugOpen.value = false; Bus.previewProvider.value = null } }
   Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
     Text(stringResource(R.string.debug_title), style = MaterialTheme.typography.titleLarge)
@@ -93,7 +95,7 @@ fun Debug() {
     Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
       Column(Modifier.padding(12.dp)) {
         StatusRow(stringResource(R.string.cam_state), locKey("cam_" + cam))
-        StatusRow(stringResource(R.string.hand_state), stringResource(if (other) R.string.right_ignored else if (hand) R.string.left_found else R.string.hand_none), hand)
+        StatusRow(stringResource(R.string.hand_state), if (handLeft == null) stringResource(R.string.hand_none) else stringResource(if (handLeft == true) R.string.left_found else R.string.right_found) + (if (other) " " + stringResource(R.string.hand_disabled) else ""), hand)
         StatusRow("FPS", fps.toString())
       }
     }
@@ -101,14 +103,12 @@ fun Debug() {
   }
 }
 
-/** What stays when the extra gestures are switched off. */
-private val BASIC = setOf(GestureId.SWIPE_UP, GestureId.SWIPE_DOWN, GestureId.SWIPE_LEFT, GestureId.SWIPE_RIGHT, GestureId.INDEX, GestureId.FACE)
-
 @Composable
 fun Gestures() {
   val profiles by App.store.profiles.collectAsState(initial = Defaults.profiles())
   val s by App.store.settings.collectAsState(initial = Settings())
   var sel by rememberSaveable { mutableStateOf(-1) }
+  var left by rememberSaveable { mutableStateOf(false) }
   val scope = rememberCoroutineScope()
   // -1 means every app: show the general mapping and write the choice into all profiles.
   val safeSel = sel.coerceIn(-1, profiles.size - 1)
@@ -120,13 +120,28 @@ fun Gestures() {
         Text(stringResource(R.string.guide_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp))
         Text(stringResource(R.string.guide_sub), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         DropRow(stringResource(R.string.apply_to), listOf("-1" to all) + profiles.mapIndexed { i, p -> i.toString() to p.name }, safeSel.toString()) { sel = it.toInt() }
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          for (isLeft in listOf(false, true)) {
+            val label = stringResource(if (isLeft) R.string.tab_left_hand else R.string.tab_right_hand)
+            if (left == isLeft) Button(onClick = {}, modifier = Modifier.weight(1f)) { Text(label) }
+            else OutlinedButton(onClick = { left = isLeft }, modifier = Modifier.weight(1f)) { Text(label) }
+          }
+        }
+        val note = when {
+          left && s.hands == "right" -> R.string.left_disabled_note
+          !left && s.hands == "left" -> R.string.right_disabled_note
+          left && s.leftScope == "swipe" -> R.string.left_swipe_note
+          else -> null
+        }
+        if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 4.dp))
         GestureCard("CLICK", stringResource(R.string.g_click), stringResource(if (s.cursorOn) R.string.gd_click else R.string.gd_click_off)) {
           Switch(checked = s.cursorOn, onCheckedChange = { on -> scope.launch { App.store.setSettings(s.copy(cursorOn = on)) } })
         }
       }
-      items(GestureId.entries.filter { s.extrasOn || it in BASIC }) { g ->
-        val cur = prof.map[g.name] ?: Defaults.map[g.name] ?: "NONE"
-        var exp by remember(g, safeSel) { mutableStateOf(false) }
+      items(GestureId.entries.toList()) { g ->
+        val key = mapKey(g, left)
+        val cur = prof.map[key] ?: Defaults.map[g.name] ?: "NONE"
+        var exp by remember(g, safeSel, left) { mutableStateOf(false) }
         GestureCard(g.name, locKey("g_" + g.name.lowercase()), locKey("gd_" + g.name.lowercase())) {
           Box {
             FilledTonalButton(onClick = { exp = true }) {
@@ -138,7 +153,7 @@ fun Gestures() {
                 DropdownMenuItem(text = { Text(locKey("a_" + a.name.lowercase())) }, onClick = {
                   exp = false
                   scope.launch {
-                    val list = profiles.mapIndexed { i, p -> if (safeSel < 0 || i == safeSel) p.copy(map = p.map + (g.name to a.name)) else p }
+                    val list = profiles.mapIndexed { i, p -> if (safeSel < 0 || i == safeSel) p.copy(map = p.map + (key to a.name)) else p }
                     App.store.setProfiles(list)
                   }
                 })
