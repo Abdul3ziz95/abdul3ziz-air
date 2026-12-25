@@ -49,10 +49,6 @@
   <string name="guide_title">الإيماءات وتخصيصها</string>
   <string name="guide_sub">يمكنك تغيير عمل أي إيماءة كما تفضّل: اضغط على اسم الأمر واختر غيره. «لا شيء» تعطّل الإيماءة.</string>
   <string name="profile">الملف</string>
-  <string name="log_title">سجل الأوامر</string>
-  <string name="clear">مسح</string>
-  <string name="export">تصدير</string>
-  <string name="no_logs">لا توجد أحداث بعد.</string>
   <string name="profiles_title">ملفات التطبيقات</string>
   <string name="add_profile">إضافة</string>
   <string name="profiles_sub">يتبدّل الملف تلقائياً حسب التطبيق الظاهر. «عام» يُستخدم عندما لا يطابق أي تطبيق.</string>
@@ -109,7 +105,7 @@
   <string name="notif_why">إشعار دائم أثناء تشغيل الكاميرا مع زر إيقاف فوري.</string>
   <string name="a11y_why">لتنفيذ السحب والنقر والتمرير والأزرار العامة التي تختارها فقط.</string>
   <string name="battery_why">لمنع النظام من قتل الخدمة في الخلفية على أجهزة الشركات.</string>
-  <string name="privacy_note">النموذج مضمّن داخل التطبيق. السجل محلي ويمكن تصديره يدوياً. تسجيل النقاط اختياري ولا يحفظ صوراً.</string>
+  <string name="privacy_note">النموذج مضمّن داخل التطبيق. تسجيل النقاط اختياري ولا يحفظ صوراً.</string>
   <string name="restricted_title">الإعدادات المقيّدة (Android 13+)</string>
   <string name="restricted_body">لأن التطبيق مثبّت خارج المتجر قد يكون مفتاح إمكانية الوصول مقفلاً. الحل: الإعدادات ← التطبيقات ← التحكم بالإيماءات ← القائمة (⋮) ← «السماح بالإعدادات المقيّدة»، ثم عد وفعّل الخدمة.</string>
   <string name="open_settings">فتح الإعدادات</string>
@@ -226,7 +222,6 @@
   <string name="tour_two">تمرير الصفحة (حرّك إصبعيك للأعلى والأسفل)</string>
   <string name="g_none">—</string>
   <string name="left_found">اليسرى مكتشفة</string>
-  <string name="log_auto">يُحذف السجل تلقائياً كل 5 دقائق.</string>
   <string name="swap_hand">عكس تمييز اليدين</string>
   <string name="wrong_hand">هذه اليد غير مفعّلة (غيّرها من الإعدادات)</string>
   <string name="right_found">اليمنى مكتشفة</string>
@@ -242,8 +237,8 @@
   <string name="swap_hand_note">تُعرَّف اليمنى على أنها يسرى، واليسرى على أنها يمنى.</string>
   <string name="tab_right_hand">اليد اليمنى</string>
   <string name="tab_left_hand">اليد اليسرى</string>
-  <string name="left_disabled_note">السحب يعمل باليسرى دائماً. بقية إيماءاتها متوقفة لأن «اليد المستخدمة» هي اليمنى.</string>
+  <string name="left_disabled_note">اليد اليسرى غير مفعّلة، فإيماءاتها ومنها السحب لا تعمل. اختر من الإعدادات «اليسرى فقط» أو «كلتا اليدين».</string>
   <string name="right_disabled_note">اليد اليمنى غير مفعّلة حالياً. فعّلها من الإعدادات ← اليد المستخدمة.</string>
   <string name="left_swipe_note">اليد اليسرى مضبوطة على «السحب فقط»، فبقية إيماءاتها متوقفة.</string>
-  <string name="swipes_are_left">السحب في الاتجاهات الأربعة باليد اليسرى فقط.</string>
+  <string name="swipes_are_left">السحب باليد اليسرى فقط: اختر «اليسرى فقط» أو «كلتا اليدين».</string>
 </resources>

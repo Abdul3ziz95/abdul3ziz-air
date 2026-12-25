@@ -131,7 +131,6 @@ fun AppHost() {
         "profiles" -> Profiles()
         "settings" -> SettingsScreen(go)
         "privacy" -> Privacy()
-        "log" -> LogScreen()
         "about" -> About()
       }
     }

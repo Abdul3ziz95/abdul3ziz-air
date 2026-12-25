@@ -60,7 +60,6 @@ import com.abdul3ziz.aircontrol.R
 import com.abdul3ziz.aircontrol.core.Bus
 import com.abdul3ziz.aircontrol.data.ActionId
 import com.abdul3ziz.aircontrol.data.Defaults
-import com.abdul3ziz.aircontrol.data.EventLog
 import com.abdul3ziz.aircontrol.data.GestureId
 import com.abdul3ziz.aircontrol.data.mapKey
 import com.abdul3ziz.aircontrol.data.Recorder
@@ -190,34 +189,4 @@ fun actionsFor(g: GestureId): List<ActionId> = when (g) {
   GestureId.INDEX -> listOf(ActionId.CURSOR, ActionId.NONE)
   GestureId.TWO -> listOf(ActionId.SCROLL, ActionId.NONE)
   else -> listOf(ActionId.LIKE, ActionId.NEXT_VIDEO, ActionId.PREV_VIDEO, ActionId.SWIPE_LEFT, ActionId.SWIPE_RIGHT, ActionId.PAUSE, ActionId.PLAY, ActionId.TOGGLE_PLAY, ActionId.VOL_UP, ActionId.VOL_DOWN, ActionId.BACK, ActionId.HOME, ActionId.RECENTS, ActionId.NOTIFS, ActionId.SCREENSHOT, ActionId.TAP_CENTER, ActionId.NONE)
-}
-
-@Composable
-fun LogScreen() {
-  val ctx = LocalContext.current
-  val entries by EventLog.entries.collectAsState()
-  var pending by remember { mutableStateOf("") }
-  val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-    uri?.let { runCatching { ctx.contentResolver.openOutputStream(it)?.use { o -> o.write(pending.toByteArray()) } } }
-  }
-  val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
-  Column(Modifier.fillMaxSize().padding(16.dp)) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-      Text(stringResource(R.string.log_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-      TextButton(onClick = { EventLog.clear() }) { Text(stringResource(R.string.clear)) }
-      TextButton(onClick = { pending = EventLog.export(); launcher.launch("aircontrol-log.json") }) { Text(stringResource(R.string.export)) }
-    }
-    Text(stringResource(R.string.log_auto), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (entries.isEmpty()) Text(stringResource(R.string.no_logs), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    LazyColumn(Modifier.weight(1f)) {
-      items(entries.reversed()) { e ->
-        Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-          Column(Modifier.padding(10.dp)) {
-            Text(fmt.format(Date(e.t)) + "  " + locKey("g_" + e.gesture.lowercase()) + " ← " + locKey("a_" + e.action.lowercase()), style = MaterialTheme.typography.bodyMedium)
-            Text(e.pkg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-          }
-        }
-      }
-    }
-  }
 }

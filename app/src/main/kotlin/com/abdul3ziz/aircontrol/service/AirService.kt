@@ -29,7 +29,6 @@ import com.abdul3ziz.aircontrol.core.Bus
 import com.abdul3ziz.aircontrol.core.Loc
 import com.abdul3ziz.aircontrol.data.ActionId
 import com.abdul3ziz.aircontrol.data.Defaults
-import com.abdul3ziz.aircontrol.data.EventLog
 import com.abdul3ziz.aircontrol.data.GestureId
 import com.abdul3ziz.aircontrol.data.mapKey
 import com.abdul3ziz.aircontrol.data.Profile
@@ -112,10 +111,9 @@ class AirService : Service() {
     if (prev.lang != s.lang) updateNotif()
     maybeCamera()
   }
-  private fun chosen(s: Settings) = when (s.hands) { "left" -> curLeft; "both" -> true; else -> !curLeft }
   private fun cfgFrom(s: Settings): GestureConfig {
-    // Swipes belong to the left hand and always work with it. Its other gestures follow the hand settings.
-    val swipeOnly = curLeft && (!chosen(s) || (!Bus.practice.value && s.leftScope == "swipe"))
+    // Swipes are the left hand's. The "swipes only" scope limits that hand's other gestures.
+    val swipeOnly = curLeft && !Bus.practice.value && s.leftScope == "swipe"
     return GestureConfig(
       pointer = !swipeOnly && if (Bus.practice.value) Bus.practiceCursor.value else s.cursorOn,
       extras = !swipeOnly, swipes = curLeft)
@@ -167,11 +165,11 @@ class AirService : Service() {
     val s = cfgNow
     newEngine(s)
     gate = HandGate()
-    hand = HandEngine(this, { msg -> handler.post { Bus.lastAction.value = msg; EventLog.add("NONE", "NONE", "model: " + msg) } }) { f -> handler.post { process(f) } }
+    hand = HandEngine(this, { msg -> handler.post { Bus.lastAction.value = msg } }) { f -> handler.post { process(f) } }
     mouth = MouthTrigger()
     if (s.faceOn) {
       face = FaceEngine(this) { open -> handler.post { if (cameraOn && mouth.update(SystemClock.uptimeMillis(), open)) onGesture(GestureId.FACE) } }
-      face?.initError?.let { Bus.lastAction.value = it; EventLog.add("NONE", "NONE", "model: " + it) }
+      face?.initError?.let { Bus.lastAction.value = it }
     }
     cam = CamController(this).apply {
       onFrame = { bmp, ts -> hand?.send(bmp, ts); face?.send(bmp, ts); tickFps() }
@@ -198,7 +196,7 @@ class AirService : Service() {
     val s = cfgNow
     val t = SystemClock.uptimeMillis()
     val left = f != null && gate.isLeft(t, f.right != s.swapHand, f.score)
-    val allowed = f != null && (left || s.hands != "left")
+    val allowed = f != null && when (s.hands) { "left" -> left; "both" -> true; else -> !left }
     // Each hand has its own actions and scope: start clean when the other one takes over.
     if (allowed && left != curLeft) { curLeft = left; newEngine(s) }
     val ff = if (allowed) f else null
@@ -246,9 +244,9 @@ class AirService : Service() {
         when (ev) {
           is Ev.Pointer -> Bus.cursor.value = Triple(ev.x, ev.y, true)
           is Ev.Click -> {
-            Exec.tap(ev.x, ev.y); Bus.clickFlash.value = SystemClock.uptimeMillis(); log(GestureId.INDEX, ActionId.CLICK)
+            Exec.tap(ev.x, ev.y); Bus.clickFlash.value = SystemClock.uptimeMillis()
           }
-          is Ev.Scroll -> if (act(prof, GestureId.TWO) == ActionId.SCROLL) { Exec.scroll(ev.dy); log(GestureId.TWO, ActionId.SCROLL) }
+          is Ev.Scroll -> if (act(prof, GestureId.TWO) == ActionId.SCROLL) Exec.scroll(ev.dy)
           else -> {}
         }
       }
@@ -271,10 +269,9 @@ class AirService : Service() {
       else -> {}
     }
     if (a != ActionId.NONE) {
-      log(g, a); Bus.lastGesture.value = g.name; Bus.lastAction.value = a.name
+      Bus.lastGesture.value = g.name; Bus.lastAction.value = a.name
     }
   }
-  private fun log(g: GestureId, a: ActionId) { EventLog.add(g.name, a.name, Bus.activePkg.value) }
   private val screenRx = object : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
       when (intent?.action) {

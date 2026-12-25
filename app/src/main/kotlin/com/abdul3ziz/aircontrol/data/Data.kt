@@ -65,43 +65,6 @@ class Store(ctx: Context) {
   suspend fun setProfiles(l: List<Profile>) { ds.edit { it[kP] = json.encodeToString(ListSerializer(Profile.serializer()), l) } }
 }
 
-@Serializable
-data class LogEntry(val t: Long, val gesture: String, val action: String, val pkg: String)
-
-object EventLog {
-  private const val KEEP_MS = 5 * 60_000L
-  private lateinit var file: File
-  private val json = Json { ignoreUnknownKeys = true }
-  val entries = MutableStateFlow<List<LogEntry>>(emptyList())
-  /** All log work happens here, so writing the file never delays a gesture. */
-  private val io = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
-  fun init(ctx: Context) {
-    file = File(ctx.filesDir, "events.jsonl")
-    io.execute {
-      runCatching { if (file.exists()) entries.value = file.readLines().mapNotNull { runCatching { json.decodeFromString(LogEntry.serializer(), it) }.getOrNull() }.takeLast(200) }
-      expire()
-    }
-    io.scheduleWithFixedDelay({ expire() }, 10, 10, java.util.concurrent.TimeUnit.SECONDS)
-  }
-  /** The whole log is erased five minutes after its oldest line. */
-  private fun expire() {
-    val first = entries.value.firstOrNull() ?: return
-    if (System.currentTimeMillis() - first.t >= KEEP_MS) erase()
-  }
-  private fun erase() { entries.value = emptyList(); runCatching { file.delete() } }
-  fun add(gesture: String, action: String, pkg: String) {
-    val e = LogEntry(System.currentTimeMillis(), gesture, action, pkg)
-    io.execute {
-      expire()
-      val l = (entries.value + e).takeLast(200)
-      entries.value = l
-      runCatching { file.writeText(l.joinToString("\n") { json.encodeToString(LogEntry.serializer(), it) }) }
-    }
-  }
-  fun clear() { io.execute { erase() } }
-  fun export(): String = entries.value.joinToString("\n") { json.encodeToString(LogEntry.serializer(), it) }
-}
-
 object Recorder {
   val recording = MutableStateFlow(false)
   var lastFile: String? = null; private set

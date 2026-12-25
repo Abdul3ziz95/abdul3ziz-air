@@ -49,10 +49,6 @@
   <string name="guide_title">Gestures</string>
   <string name="guide_sub">Change what any gesture does: tap the command and pick another. None turns a gesture off.</string>
   <string name="profile">Profile</string>
-  <string name="log_title">Action log</string>
-  <string name="clear">Clear</string>
-  <string name="export">Export</string>
-  <string name="no_logs">No events yet.</string>
   <string name="profiles_title">App profiles</string>
   <string name="add_profile">Add</string>
   <string name="profiles_sub">The profile switches automatically with the foreground app. General is the fallback.</string>
@@ -109,7 +105,7 @@
   <string name="notif_why">A persistent notification while the camera runs, with an instant stop button.</string>
   <string name="a11y_why">To perform only the swipes, taps, scrolls and global buttons you choose.</string>
   <string name="battery_why">To stop OEM battery managers from killing the background service.</string>
-  <string name="privacy_note">The model is bundled in the app. The log is local and exportable. Landmark recording is optional and stores no images.</string>
+  <string name="privacy_note">The model is bundled in the app. Landmark recording is optional and stores no images.</string>
   <string name="restricted_title">Restricted settings (Android 13+)</string>
   <string name="restricted_body">Because the app is sideloaded, the accessibility toggle may be greyed out. Fix: Settings &gt; Apps &gt; التحكم بالإيماءات &gt; menu (⋮) &gt; Allow restricted settings, then enable the service.</string>
   <string name="open_settings">Open settings</string>
@@ -226,7 +222,6 @@
   <string name="tour_two">Scroll (move two fingers up and down)</string>
   <string name="g_none">—</string>
   <string name="left_found">Left hand detected</string>
-  <string name="log_auto">The log is erased automatically every 5 minutes.</string>
   <string name="swap_hand">Swap hand detection</string>
   <string name="wrong_hand">This hand is not enabled (change it in Settings)</string>
   <string name="right_found">Right hand detected</string>
@@ -242,8 +237,8 @@
   <string name="swap_hand_note">The right hand is read as left, and the left as right.</string>
   <string name="tab_right_hand">Right hand</string>
   <string name="tab_left_hand">Left hand</string>
-  <string name="left_disabled_note">Swipes always work with the left hand. Its other gestures are off because the chosen hand is the right one.</string>
+  <string name="left_disabled_note">The left hand is not enabled, so its gestures including swipes are off. Choose Left only or Both hands in Settings.</string>
   <string name="right_disabled_note">The right hand is not enabled. Turn it on in Settings, Active hand.</string>
   <string name="left_swipe_note">The left hand is set to swipes only, so its other gestures are off.</string>
-  <string name="swipes_are_left">The four swipes are for the left hand only.</string>
+  <string name="swipes_are_left">Swipes use the left hand: choose Left only or Both hands.</string>
 </resources>

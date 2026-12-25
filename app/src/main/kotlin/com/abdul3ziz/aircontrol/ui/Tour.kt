@@ -194,6 +194,10 @@ private fun Practice(key: String, cam: Boolean, askCam: () -> Unit) {
     if (ok) Icon(Icons.Filled.CheckCircle, null, tint = GOOD, modifier = Modifier.size(40.dp).align(Alignment.TopEnd))
   }
   Heading(locKey("g_" + name), locKey("gd_" + name))
+  val s by App.store.settings.collectAsState(initial = Settings())
+  val scope = rememberCoroutineScope()
+  // Swipes need the left hand switched on.
+  if (key.startsWith("SWIPE") && s.hands == "right") HandPicker(s.hands) { scope.launch { App.store.setSettings(s.copy(hands = it)) } }
   if (key.startsWith("SWIPE")) Text(stringResource(R.string.swipes_are_left), color = MaterialTheme.colorScheme.secondary, textAlign = TextAlign.Center)
   Text(stringResource(R.string.tour_does) + " " + locKey("tour_" + name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
   Text(
