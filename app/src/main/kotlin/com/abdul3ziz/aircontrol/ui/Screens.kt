@@ -137,8 +137,7 @@ fun Gestures() {
         }
         if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodySmall, color = if (note == R.string.swipes_are_left) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 4.dp))
       }
-      }
-      // Swipes are the left hand's. The cursor has its own single switch above.
+      // Swipes are the left hand's. The cursor is switched on in Settings only.
       items(GestureId.entries.filter { it != GestureId.INDEX && (left || it !in SWIPES) }) { g ->
         val key = mapKey(g, left)
         val cur = prof.map[key] ?: Defaults.map[g.name] ?: "NONE"
