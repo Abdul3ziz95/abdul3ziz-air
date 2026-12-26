@@ -1,5 +1,16 @@
 package com.abdul3ziz.aircontrol.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -241,17 +252,55 @@ fun PermRow(title: String, why: String, ok: Boolean, onGrant: () -> Unit) {
   }
 }
 
+private const val SUPPORT_URL = "https://linktr.ee/abdul3ziz95"
+
 @Composable
 fun About() {
   val ctx = LocalContext.current
   val ver = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?" }
-  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-    Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleLarge)
-    Text(stringResource(R.string.app_name) + " v" + ver, style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-    Text(stringResource(R.string.license_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+  var support by remember { mutableStateOf(false) }
+  val cs = MaterialTheme.colorScheme
+  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth()
+      .background(Brush.verticalGradient(listOf(cs.primary.copy(alpha = 0.20f), cs.secondary.copy(alpha = 0.08f))), RoundedCornerShape(28.dp))
+      .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+      Image(painterResource(R.drawable.app_logo), null, Modifier.size(112.dp))
+      Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 10.dp))
+      Text("v" + ver, style = MaterialTheme.typography.labelLarge, color = cs.primary)
+      Text(stringResource(R.string.about_tagline), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+    }
+    AboutLine(Icons.Filled.PanTool, stringResource(R.string.about_f1))
+    AboutLine(Icons.Filled.TouchApp, stringResource(R.string.about_f2))
+    AboutLine(Icons.Filled.Lock, stringResource(R.string.about_f3))
+    Button(onClick = { support = true }, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(54.dp)) {
+      Icon(Icons.Filled.Favorite, null)
+      Text(stringResource(R.string.support_btn), modifier = Modifier.padding(start = 8.dp))
+    }
+    Text(stringResource(R.string.license_body), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
     val crash = remember { runCatching { java.io.File(ctx.filesDir, "crash.txt").readText() }.getOrNull() }
     crash?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) } }
+  }
+  if (support) AlertDialog(
+    onDismissRequest = { support = false },
+    icon = { Icon(Icons.Filled.Favorite, null) },
+    title = { Text(stringResource(R.string.support_btn)) },
+    text = { Text(stringResource(R.string.support_body), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+    confirmButton = {
+      Button(onClick = {
+        support = false
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(SUPPORT_URL))) }
+      }) { Text(stringResource(R.string.follow_us)) }
+    },
+    dismissButton = { TextButton(onClick = { support = false }) { Text(stringResource(R.string.close)) } })
+}
+
+@Composable
+private fun AboutLine(icon: ImageVector, text: String) {
+  Card(Modifier.fillMaxWidth().padding(top = 10.dp), shape = RoundedCornerShape(18.dp)) {
+    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+      Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+      Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 14.dp))
+    }
   }
 }
 

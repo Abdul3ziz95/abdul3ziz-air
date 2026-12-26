@@ -14,18 +14,21 @@ class PointerEngine(private val cfg: GestureConfig) {
   private val hist = ArrayDeque<Triple<Long, Float, Float>>()
   private var anchorY = -1f; private var lastDir = 0; private var lastScrollT = -1L
 
-  /** [x] and [y] are the fingertip in frame-height units, [size] the visible hand size. */
-  fun move(t: Long, x: Float, y: Float, size: Float): List<Ev> {
-    val (fx, fy) = filt.f(x, y, t)
-    if (lastT >= 0 && t > lastT) {
+  /**
+   * [x] and [y] are the fingertip in frame-height units, [size] the visible hand size, [shot] the
+   * camera time of the picture and [precision] below 1 slows the cursor while a click is being made.
+   */
+  fun move(t: Long, x: Float, y: Float, size: Float, shot: Long = t, precision: Float = 1f): List<Ev> {
+    val (fx, fy) = filt.f(x, y, shot)
+    if (lastT >= 0 && shot > lastT) {
       val dx = fx - lastX; val dy = fy - lastY
-      val speed = hypot(dx, dy) / size / ((t - lastT) / 1000f)
+      val speed = hypot(dx, dy) / size / ((shot - lastT) / 1000f)
       // Nearly still: damp the tremor. Fast: travel further.
-      val gain = (speed / cfg.stillSpeed).coerceAtMost(1f) * (0.75f + 0.35f * speed).coerceAtMost(1.9f)
+      val gain = precision * (speed / cfg.stillSpeed).coerceAtMost(1f) * (0.75f + 0.35f * speed).coerceAtMost(1.9f)
       cx = (cx + dx * gain / (size * cfg.reachX).coerceIn(0.12f, 0.4f)).coerceIn(0f, 1f)
       cy = (cy + dy * gain / (size * cfg.reachY).coerceIn(0.16f, 0.5f)).coerceIn(0f, 1f)
     }
-    lastX = fx; lastY = fy; lastT = t; shown = true
+    lastX = fx; lastY = fy; lastT = shot; shown = true
     hist.addLast(Triple(t, cx, cy)); while (hist.isNotEmpty() && t - hist.first().first > 400) hist.removeFirst()
     return listOf(Ev.Pointer(cx, cy))
   }

@@ -241,4 +241,13 @@
   <string name="right_disabled_note">The right hand is not enabled. Turn it on in Settings, Active hand.</string>
   <string name="left_swipe_note">The left hand is set to swipes only, so its other gestures are off.</string>
   <string name="swipes_are_left">Swipes use the left hand: choose Left only or Both hands.</string>
+  <string name="about_tagline">Control your phone by moving your hand in front of the camera, without touching.</string>
+  <string name="about_f1">Fast gestures whose actions you can change.</string>
+  <string name="about_f2">An air cursor: move with your index, click with your thumb.</string>
+  <string name="about_f3">Processing stays on your phone and no pictures are saved.</string>
+  <string name="support_btn">Support and suggestions</string>
+  <string name="support_body">We are glad to hear your ideas and problems.</string>
+  <string name="follow_us">Follow us</string>
+  <string name="close">Close</string>
+  <string name="face_off_hint">(off, enable it in Settings)</string>
 </resources>

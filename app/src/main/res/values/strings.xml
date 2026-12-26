@@ -241,4 +241,13 @@
   <string name="right_disabled_note">اليد اليمنى غير مفعّلة حالياً. فعّلها من الإعدادات ← اليد المستخدمة.</string>
   <string name="left_swipe_note">اليد اليسرى مضبوطة على «السحب فقط»، فبقية إيماءاتها متوقفة.</string>
   <string name="swipes_are_left">السحب باليد اليسرى فقط: اختر «اليسرى فقط» أو «كلتا اليدين».</string>
+  <string name="about_tagline">تحكّم بهاتفك بحركة يدك أمام الكاميرا، دون لمس.</string>
+  <string name="about_f1">إيماءات سريعة يمكنك تغيير عملها كما تريد.</string>
+  <string name="about_f2">مؤشر هوائي تحرّكه بالسبابة وتنقر به بالإبهام.</string>
+  <string name="about_f3">المعالجة على هاتفك، ولا تُحفظ أي صور.</string>
+  <string name="support_btn">الدعم والاقتراحات</string>
+  <string name="support_body">يسعدنا سماع اقتراحاتك ومشاكلك.</string>
+  <string name="follow_us">تابعنا على</string>
+  <string name="close">إغلاق</string>
+  <string name="face_off_hint">(معطّل، فعّله من الإعدادات)</string>
 </resources>

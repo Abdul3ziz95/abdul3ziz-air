@@ -136,16 +136,14 @@ fun Gestures() {
           else -> null
         }
         if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodySmall, color = if (note == R.string.swipes_are_left) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 4.dp))
-        GestureCard("CLICK", stringResource(R.string.g_click), stringResource(if (s.cursorOn) R.string.gd_click else R.string.gd_click_off)) {
-          Switch(checked = s.cursorOn, onCheckedChange = { on -> scope.launch { App.store.setSettings(s.copy(cursorOn = on)) } })
-        }
+      }
       }
       // Swipes are the left hand's. The cursor has its own single switch above.
       items(GestureId.entries.filter { it != GestureId.INDEX && (left || it !in SWIPES) }) { g ->
         val key = mapKey(g, left)
         val cur = prof.map[key] ?: Defaults.map[g.name] ?: "NONE"
         var exp by remember(g, safeSel, left) { mutableStateOf(false) }
-        GestureCard(g.name, locKey("g_" + g.name.lowercase()), locKey("gd_" + g.name.lowercase())) {
+        GestureCard(g.name, locKey("g_" + g.name.lowercase()), locKey("gd_" + g.name.lowercase()) + if (g == GestureId.FACE && !s.faceOn) " " + stringResource(R.string.face_off_hint) else "") {
           Box {
             FilledTonalButton(onClick = { exp = true }) {
               Text(locKey("a_" + cur.lowercase()))

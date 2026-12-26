@@ -48,7 +48,7 @@ data class Settings(
   val swipeDist: Float = 0.16f, val swipeVel: Float = 0.55f, val holdMs: Int = 500, val cooldownMs: Int = 700,
   val pinchClose: Float = 0.30f, val mirror: Boolean = true, val hand: String = "any",
   val handMin: Float = 0.06f, val handMax: Float = 0.60f, val lowLight: Boolean = false,
-  val bubbleOn: Boolean = false, val cursorOn: Boolean = false, val faceOn: Boolean = true, val tourDone: Boolean = false, val sessionMin: Int = 0, /** "right", "left" or "both". */
+  val bubbleOn: Boolean = false, val cursorOn: Boolean = false, val faceOn: Boolean = false, val tourDone: Boolean = false, val sessionMin: Int = 0, /** "right", "left" or "both". */
   val hands: String = "right",
   /** What the left hand does: "all" gestures or "swipe" only. */
   val leftScope: String = "all", val swapHand: Boolean = false, val bubbleSize: Int = 64, val bubbleAlpha: Float = 0.9f, val bubbleX: Int = 20, val bubbleY: Int = 300,

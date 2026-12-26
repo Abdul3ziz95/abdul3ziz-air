@@ -93,10 +93,11 @@ fun Tour() {
   val notifL = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
   val a11y by Bus.a11y.collectAsState()
   val first = 2
-  val customize = first + PRACTICE.size
+  val steps = PRACTICE.filter { it != "FACE" || s.faceOn }
+  val customize = first + steps.size
   val buttons = customize + 1
   val last = buttons + 1
-  val gesture = PRACTICE.getOrNull(step - first)
+  val gesture = steps.getOrNull(step - first)
   fun finish() {
     Bus.practice.value = false; Bus.practiceCursor.value = false
     act?.stopAir()
@@ -130,7 +131,7 @@ fun Tour() {
         transitionSpec = { (fadeIn(tween(350)) + slideInVertically(tween(350)) { it / 8 }) togetherWith fadeOut(tween(180)) }
       ) { n ->
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-          val g = PRACTICE.getOrNull(n - first)
+          val g = steps.getOrNull(n - first)
           when {
             n == 0 -> {
               Stage { GestureAnim("SWIPE_LEFT", Modifier.fillMaxSize()) }
@@ -153,7 +154,6 @@ fun Tour() {
             n == buttons -> {
               Badge(Icons.Filled.Tune)
               Heading(stringResource(R.string.tour_buttons), stringResource(R.string.tour_buttons_body))
-              SwitchRow(stringResource(R.string.cursor_enable), s.cursorOn) { scope.launch { App.store.setSettings(s.copy(cursorOn = it)) } }
               SwitchRow(stringResource(R.string.bubble_enable), s.bubbleOn) { scope.launch { App.store.setSettings(s.copy(bubbleOn = it)) } }
               SwitchRow(stringResource(R.string.face_enable), s.faceOn) { scope.launch { App.store.setSettings(s.copy(faceOn = it)) } }
             }

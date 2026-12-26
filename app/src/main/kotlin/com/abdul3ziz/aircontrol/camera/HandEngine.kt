@@ -44,7 +44,7 @@ class HandEngine(private val ctx: Context, private val onError: (String) -> Unit
     val right = side?.categoryName() == "Right"
     val pts = l.map { Lm(1f - it.x(), it.y(), it.z()) }
     val world = r.worldLandmarks().firstOrNull()?.takeIf { it.size >= 21 }?.map { Lm(it.x(), it.y(), it.z()) }
-    onResult(HandFrame(pts, right, SystemClock.uptimeMillis(), world, aspect, side?.score() ?: 0f))
+    onResult(HandFrame(pts, right, SystemClock.uptimeMillis(), world, aspect, side?.score() ?: 0f, r.timestampMs()))
   }
 
   fun send(bmp: Bitmap, ts: Long) {

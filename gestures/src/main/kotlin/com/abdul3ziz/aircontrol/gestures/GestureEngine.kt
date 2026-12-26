@@ -148,7 +148,14 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     }
     contactCount = 0
     if (ptr.visible && (settling || t - releasedAt < 120)) out.add(ptr.current())
-    else if (!settling) out.addAll(ptr.move(t, f.lm[8].x * f.aspect, f.lm[8].y, size))
+    else if (!settling) {
+      // Tip and last joint together are much steadier than the tip alone.
+      val x = (f.lm[8].x + f.lm[7].x) / 2 * f.aspect
+      val y = (f.lm[8].y + f.lm[7].y) / 2
+      // As the thumb closes in, slow down so the click lands where it was aimed.
+      val precision = ((HandMath.pinchDist(f) - cfg.clickClose) / (0.6f - cfg.clickClose)).coerceIn(0.35f, 1f)
+      out.addAll(ptr.move(t, x, y, size, if (f.captured >= 0) f.captured else t, precision))
+    }
   }
 
   private fun swipe(t: Long, speed: Float, out: MutableList<Ev>) {
