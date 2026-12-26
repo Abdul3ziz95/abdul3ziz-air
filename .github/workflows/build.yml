@@ -52,6 +52,21 @@ jobs:
         with:
           name: Abdul3ziz-AirControl-debug
           path: app/build/outputs/apk/debug/*.apk
+      # Fetch the file exactly as it will be downloaded and make sure it opens and installs cleanly.
+      - uses: actions/download-artifact@v4
+        with:
+          name: Abdul3ziz-AirControl-debug
+          path: /tmp/check
+      - name: Check the uploaded APK
+        run: |
+          ls -l /tmp/check
+          unzip -tq /tmp/check/app-debug.apk
+          sha256sum /tmp/check/app-debug.apk app/build/outputs/apk/debug/app-debug.apk
+          cmp /tmp/check/app-debug.apk app/build/outputs/apk/debug/app-debug.apk && echo "CHECK same as built file"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/apksigner verify --verbose /tmp/check/app-debug.apk | sed 's/^/CHECK /'
+          $BT/zipalign -c 4 /tmp/check/app-debug.apk && echo "CHECK aligned"
+          $BT/aapt dump badging /tmp/check/app-debug.apk | grep -E "^package|sdkVersion|native-code" | sed 's/^/CHECK /'
       - uses: actions/upload-artifact@v4
         if: ${{ hashFiles('app/build/outputs/apk/release/*.apk') != '' }}
         with:
