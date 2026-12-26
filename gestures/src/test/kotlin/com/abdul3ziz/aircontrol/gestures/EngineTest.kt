@@ -245,12 +245,13 @@ class EngineTest {
     assertTrue(t.next().left > w.left)
   }
   @Test fun searchStartsAgainOnlyAfterTheHandIsGoneForAWhile() {
-    val t = RoiTracker(); t.found(0, 0.5f, 0.5f, 0.07f)
+    val t = RoiTracker(); repeat(RoiTracker.CONFIRM) { t.found(0, 0.5f, 0.5f, 0.07f) }
     val w = t.next()
     t.missed(100, w); assertEquals(w, t.next())
     t.missed(600, Roi.FULL); assertEquals(w, t.next())
-    t.missed(600, w); assertEquals(Roi.FULL, t.next())
-    assertTrue(t.next().s < 1f)
+    t.missed(600, w)
+    repeat(RoiTracker.PATIENCE) { assertEquals(Roi.FULL, t.next()) }
+    assertTrue((0..1).any { t.next().s < 1f })
   }
   @Test fun windowsStayInsideTheFrame() {
     val t = RoiTracker(); t.found(0, 0.02f, 0.99f, 0.02f)
@@ -272,5 +273,22 @@ class EngineTest {
   @Test fun aFistMadeAgainActsAgain() {
     val r = Rig().hold(800, "fist").hold(600).hold(800, "fist")
     assertEquals(2, r.out.filterIsInstance<Ev.Hold>().size)
+  }
+
+  @Test fun aSmallFistThatNeverOpenedDoesNothing() {
+    assertTrue(Rig().hold(3000, "fist", 0.05f).out.none { it is Ev.Hold })
+  }
+  @Test fun aDistantHandClosingIntoAFistWorks() {
+    assertEquals(1, Rig().hold(500, s = 0.05f).hold(900, "fist", 0.05f).out.filterIsInstance<Ev.Hold>().size)
+  }
+  @Test fun aMagnifiedSightingMustRepeatBeforeItCounts() {
+    val t = RoiTracker(); val zoom = Roi.around(0.5f, 0.5f, 0.45f)
+    assertFalse(t.found(0, 0.5f, 0.5f, 0.05f, zoom))
+    assertFalse(t.found(30, 0.5f, 0.5f, 0.05f, t.next()))
+    t.found(60, 0.5f, 0.5f, 0.05f, t.next())
+    assertTrue(t.found(90, 0.5f, 0.5f, 0.05f, t.next()))
+  }
+  @Test fun aNearHandCountsAtOnce() {
+    assertTrue(RoiTracker().found(0, 0.5f, 0.5f, 0.2f))
   }
 }

@@ -17,10 +17,14 @@ class RoiTracker(private val holdMs: Long = 450) {
   private var locked: Roi? = null
   private var seenAt = 0L
   private var step = 0
+  private var hits = 0
+  private var idle = 0
 
   /** The window for the next camera frame. */
   @Synchronized fun next(): Roi {
     locked?.let { return it }
+    // Look at the whole picture first; magnify only when nothing has turned up for a while.
+    if (idle < PATIENCE) { idle++; return Roi.FULL }
     val r = SEARCH[step]; step = (step + 1) % SEARCH.size
     return r
   }
@@ -29,8 +33,12 @@ class RoiTracker(private val holdMs: Long = 450) {
    * A hand was found. [x] and [y] are its centre in the unmirrored full frame and [size] its size as a
    * fraction of the frame height.
    */
-  @Synchronized fun found(t: Long, x: Float, y: Float, size: Float) {
-    seenAt = t
+  @Synchronized fun found(t: Long, x: Float, y: Float, size: Float, used: Roi = Roi.FULL): Boolean {
+    seenAt = t; idle = 0
+    hits++
+    // A near hand in the plain picture is believed at once; anything else several times over.
+    val trusted = (used.s == 1f && size >= NEAR) || hits >= CONFIRM
+    if (trusted) hits = maxOf(hits, CONFIRM)
     var want = (size / FILL).coerceIn(MIN, 1f)
     val cur = locked
     // Hysteresis: moving the window makes the model search again, so only do it when it is worth it.
@@ -41,21 +49,27 @@ class RoiTracker(private val holdMs: Long = 450) {
       val m = cur.s * EDGE
       val inside = (cur.left <= 0f || x > cur.left + m) && (cur.left + cur.s >= 1f || x < cur.left + cur.s - m) &&
         (cur.top <= 0f || y > cur.top + m) && (cur.top + cur.s >= 1f || y < cur.top + cur.s - m)
-      if (zoomFits && inside) return
+      if (zoomFits && inside) return trusted
     }
     locked = if (want == 1f) Roi.FULL else Roi.around(x, y, want)
+    return trusted
   }
 
   /** No hand in [used]. Results of frames taken before the window changed are ignored. */
   @Synchronized fun missed(t: Long, used: Roi) {
     val cur = locked ?: return
-    if (used == cur && t - seenAt > holdMs) { locked = null; step = 0 }
+    if (used != cur) return
+    // A sighting that never got confirmed is dropped at once.
+    if (hits < CONFIRM || t - seenAt > holdMs) { locked = null; step = 0; hits = 0; idle = 0 }
   }
 
   companion object {
     /** Hand size relative to the window that the model reads well. */
     private const val FILL = 0.2f
     private const val MIN = 0.28f
+    private const val NEAR = 0.07f
+    const val CONFIRM = 4
+    const val PATIENCE = 24
     private const val EDGE = 0.22f
     /** Every other frame looks at everything; the rest magnify the middle, then above and below it. */
     val SEARCH = listOf(

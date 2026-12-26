@@ -32,7 +32,7 @@ class HandEngine(private val ctx: Context, private val onError: (String) -> Unit
     val o = HandLandmarker.HandLandmarkerOptions.builder()
       .setBaseOptions(bo).setRunningMode(RunningMode.LIVE_STREAM).setNumHands(1)
       // A lower tracking threshold keeps hold of the hand while it moves fast or the light is poor.
-      .setMinHandDetectionConfidence(0.5f).setMinHandPresenceConfidence(0.45f).setMinTrackingConfidence(0.4f)
+      .setMinHandDetectionConfidence(0.6f).setMinHandPresenceConfidence(0.5f).setMinTrackingConfidence(0.4f)
       .setResultListener { r: HandLandmarkerResult, img -> deliver(r, img.width.toFloat() / img.height) }
       .setErrorListener { e -> onError(e.message ?: "hand") }
       .build()
@@ -67,8 +67,8 @@ class HandEngine(private val ctx: Context, private val onError: (String) -> Unit
     val world = r.worldLandmarks().firstOrNull()?.takeIf { it.size >= 21 }?.map { Lm(it.x(), it.y(), it.z()) }
     val frame = HandFrame(pts, right, now, world, aspect, side?.score() ?: 0f, ts)
     val (px, py) = HandMath.palm(frame)
-    tracker.found(now, 1f - px, py, HandMath.size(frame))
-    onResult(frame)
+    val trusted = tracker.found(now, 1f - px, py, HandMath.size(frame), roi)
+    onResult(if (trusted) frame else null)
   }
 
   fun send(bmp: Bitmap, ts: Long, roi: Roi) {
