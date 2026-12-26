@@ -20,7 +20,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private var lastSwipe: Dir? = null; private var lastSwipeT = Long.MIN_VALUE / 2
   private var lastCommand = Long.MIN_VALUE / 2
   private var stillSince = -1L; private var restedSinceSwipe = false
-  private var lastFist = Long.MIN_VALUE / 2; private var notFistSeen = false
+  /** When and where an open hand was last clearly seen; a fist has to come out of it. */
+  private var armT = Long.MIN_VALUE / 2; private var armX = 0f; private var armY = 0f; private var armSize = 0f
   private var spent: Pose? = null; private var spentT = Long.MIN_VALUE / 2
   private var fired = false
   private var pinching = false; private var contactCount = 0; private var openCount = 0; private var releasedAt = Long.MIN_VALUE / 2
@@ -60,6 +61,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       if (enough) switchMode(raw, t, out)
     }
     val m = mode ?: return out
+    if (m == Pose.OPEN && raw == Pose.OPEN && t - modeSince >= 130) { armT = t; armX = px * f.aspect; armY = py; armSize = size }
     lastPose = m
     val settling = candidate != null
     val speed = speed(t)
@@ -79,12 +81,14 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       Pose.FIST, Pose.THUMB_UP, Pose.THUMB_DOWN -> if (!fired) {
         val wait = if (m == Pose.FIST) cfg.holdMs else cfg.thumbMs
         holdProgress = ((t - modeSince).toFloat() / wait).coerceIn(0f, 1f)
-        // Something in the background can look like a small closed hand; it never opens first.
-        val trusted = m != Pose.FIST || ((size >= cfg.farHand || notFistSeen) && t - lastFist >= cfg.fistGapMs)
+        // The default command is a screenshot, and faces or objects can be taken for a closed hand.
+        // Only the closing of a hand that was just seen open, in about the same place, counts.
+        val trusted = m != Pose.FIST || (modeSince - armT <= cfg.armMs && size / armSize in 0.55f..1.8f &&
+          hypot(px * f.aspect - armX, py - armY) <= 2.5f * armSize)
         if (!trusted) holdProgress = 0f
         else if (!settling && still && t - modeSince >= wait && t - lastCommand >= cfg.cooldownMs) {
           out.add(Ev.Hold(m)); fired = true; lastCommand = t; holdProgress = 0f
-          if (m == Pose.FIST) lastFist = t
+          if (m == Pose.FIST) armT = Long.MIN_VALUE / 2
         }
       }
       Pose.OPEN -> if (cfg.swipes) swipe(t, speed, out)
@@ -142,7 +146,6 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     fired = to == spent && candSince - spentT < cfg.refireMs
     holdProgress = 0f
     ready = false; restSince = -1; stillSince = -1
-    if (to == Pose.OPEN || to == Pose.INDEX || to == Pose.TWO) notFistSeen = true
     mode = to; modeSince = candSince
     candidate = null; candCount = 0
   }
@@ -218,7 +221,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private fun softReset() {
     hist.clear(); ptr.release()
     mode = null; candidate = null; candCount = 0; size = 0f
-    notFistSeen = false
+    armT = Long.MIN_VALUE / 2
     ready = false; restSince = -1; fired = false; holdProgress = 0f
     pinching = false; contactCount = 0; openCount = 0
     lastSeen = -1; lastPose = null

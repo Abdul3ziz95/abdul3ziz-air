@@ -32,7 +32,7 @@ class HandEngine(private val ctx: Context, private val onError: (String) -> Unit
     val o = HandLandmarker.HandLandmarkerOptions.builder()
       .setBaseOptions(bo).setRunningMode(RunningMode.LIVE_STREAM).setNumHands(1)
       // A lower tracking threshold keeps hold of the hand while it moves fast or the light is poor.
-      .setMinHandDetectionConfidence(0.6f).setMinHandPresenceConfidence(0.5f).setMinTrackingConfidence(0.4f)
+      .setMinHandDetectionConfidence(0.6f).setMinHandPresenceConfidence(0.55f).setMinTrackingConfidence(0.5f)
       .setResultListener { r: HandLandmarkerResult, img -> deliver(r, img.width.toFloat() / img.height) }
       .setErrorListener { e -> onError(e.message ?: "hand") }
       .build()

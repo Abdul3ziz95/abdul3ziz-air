@@ -9,11 +9,9 @@ data class GestureConfig(
   val reverseRestMs: Long = 160,
   /** The same hold or touch coming back this soon is one flickering gesture, not a second one. */
   val refireMs: Long = 350,
-  /** A fist (the screenshot by default) cannot act twice within this time. */
-  val fistGapMs: Long = 1200,
-  /** A hand smaller than this must show another pose before its fist counts. */
-  val farHand: Float = 0.1f,
-  val holdMs: Long = 500, val thumbMs: Long = 350, val touchMs: Long = 50, val lostToleranceMs: Long = 220,
+  /** A fist only counts when an open hand was seen closing into it no longer ago than this. */
+  val armMs: Long = 1500,
+  val holdMs: Long = 400, val thumbMs: Long = 350, val touchMs: Long = 50, val lostToleranceMs: Long = 220,
   val pinchClose: Float = 0.32f, val pinchOpen: Float = 0.48f,
   val clickClose: Float = 0.38f, val clickOpen: Float = 0.52f,
   val idleAfterMs: Long = 3000, val activeFps: Int = 30, val idleFps: Int = 15,

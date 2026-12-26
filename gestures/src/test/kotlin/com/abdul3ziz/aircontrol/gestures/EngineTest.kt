@@ -95,7 +95,7 @@ class EngineTest {
   @Test fun aFistDoesNotSwipe() { assertTrue(Rig().hold(300, "fist").move(0.3f, 0f, pose = "fist").swipes().isEmpty()) }
   @Test fun openHandHeldStillDoesNothing() { assertTrue(Rig().hold(3000).out.isEmpty()) }
   @Test fun fistAndThumbFireOnce() {
-    assertEquals(listOf<Ev>(Ev.Hold(Pose.FIST)), Rig().hold(2000, "fist").out)
+    assertEquals(listOf<Ev>(Ev.Hold(Pose.FIST)), Rig().hold(400).hold(2000, "fist").out)
     assertEquals(listOf<Ev>(Ev.Hold(Pose.THUMB_UP)), Rig().hold(2000, "up").out)
   }
   @Test fun extrasCanBeSwitchedOff() {
@@ -267,19 +267,34 @@ class EngineTest {
     assertEquals(listOf(Dir.UP, Dir.DOWN, Dir.UP), r.swipes())
   }
   @Test fun aFlickeringFistActsOnce() {
-    val r = Rig().hold(800, "fist").hold(100).hold(800, "fist")
+    val r = Rig().hold(400).hold(800, "fist").hold(100).hold(800, "fist")
     assertEquals(1, r.out.filterIsInstance<Ev.Hold>().size)
   }
   @Test fun aFistMadeAgainActsAgain() {
-    val r = Rig().hold(800, "fist").hold(600).hold(800, "fist")
+    val r = Rig().hold(400).hold(800, "fist").hold(600).hold(800, "fist")
     assertEquals(2, r.out.filterIsInstance<Ev.Hold>().size)
   }
 
-  @Test fun aSmallFistThatNeverOpenedDoesNothing() {
-    assertTrue(Rig().hold(3000, "fist", 0.05f).out.none { it is Ev.Hold })
+  private fun Rig.fists() = out.count { it is Ev.Hold && it.p == Pose.FIST }
+  @Test fun aFistThatWasNeverOpenDoesNothing() {
+    for (size in floatArrayOf(0.05f, 0.2f, 0.4f)) assertEquals(0, Rig().hold(5000, "fist", size).fists())
   }
-  @Test fun aDistantHandClosingIntoAFistWorks() {
-    assertEquals(1, Rig().hold(500, s = 0.05f).hold(900, "fist", 0.05f).out.filterIsInstance<Ev.Hold>().size)
+  @Test fun closingTheHandActsAtAnyDistance() {
+    for (size in floatArrayOf(0.05f, 0.2f, 0.4f)) assertEquals(1, Rig().hold(500, s = size).hold(1500, "fist", size).fists())
+  }
+  @Test fun aFistAfterTheHandLeftDoesNothing() {
+    val r = Rig().hold(500)
+    repeat(20) { r.out.addAll(r.e.update(r.t, null)); r.t += 33 }
+    assertEquals(0, r.hold(3000, "fist").fists())
+  }
+  @Test fun aFistSomewhereElseDoesNothing() {
+    val r = Rig().hold(500); r.x = 0.95f; r.y = 0.05f
+    assertEquals(0, r.hold(3000, "fist").fists())
+  }
+  @Test fun flickeringAfterTheScreenshotTakesNoSecondOne() {
+    val r = Rig().hold(500).hold(900, "fist")
+    repeat(10) { r.hold(200, "other").hold(500, "fist") }
+    assertEquals(1, r.fists())
   }
   @Test fun aMagnifiedSightingMustRepeatBeforeItCounts() {
     val t = RoiTracker(); val zoom = Roi.around(0.5f, 0.5f, 0.45f)

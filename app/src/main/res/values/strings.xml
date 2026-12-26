@@ -132,7 +132,7 @@
   <string name="gd_swipe_down">ثبّت كفك المفتوحة لحظة ثم حرّكها للأسفل.</string>
   <string name="gd_swipe_left">ثبّت كفك المفتوحة لحظة ثم حرّكها لليسار.</string>
   <string name="gd_swipe_right">ثبّت كفك المفتوحة لحظة ثم حرّكها لليمين.</string>
-  <string name="gd_fist">أغلق القبضة وثبّتها نصف ثانية.</string>
+  <string name="gd_fist">افتح كفك أولاً، ثم أغلقه وثبّته لحظة.</string>
   <string name="gd_thumb_up">اطوِ الأصابع الأربعة، ومدّ الإبهام وحده للأعلى وثبّته لحظة.</string>
   <string name="gd_thumb_down">اطوِ الأصابع الأربعة، ومدّ الإبهام وحده للأسفل وثبّته لحظة.</string>
   <string name="gd_index">مدّ السبابة فقط لتحريك المؤشر.</string>

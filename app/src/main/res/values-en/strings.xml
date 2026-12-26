@@ -132,7 +132,7 @@
   <string name="gd_swipe_down">Rest your open hand for a moment, then move it down.</string>
   <string name="gd_swipe_left">Rest your open hand for a moment, then move it left.</string>
   <string name="gd_swipe_right">Rest your open hand for a moment, then move it right.</string>
-  <string name="gd_fist">Close your fist and hold ~0.5s.</string>
+  <string name="gd_fist">Show your open hand first, then close it and hold briefly.</string>
   <string name="gd_thumb_up">Fold four fingers, raise only your thumb and hold it briefly.</string>
   <string name="gd_thumb_down">Fold four fingers, point only your thumb down and hold it briefly.</string>
   <string name="gd_index">Extend only the index finger to move the cursor.</string>
