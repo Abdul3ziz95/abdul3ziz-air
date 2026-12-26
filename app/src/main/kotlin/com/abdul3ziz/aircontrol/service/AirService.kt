@@ -42,7 +42,6 @@ import com.abdul3ziz.aircontrol.gestures.HandGate
 import com.abdul3ziz.aircontrol.gestures.HandFrame
 import com.abdul3ziz.aircontrol.gestures.HandMath
 import com.abdul3ziz.aircontrol.gestures.Pose
-import com.abdul3ziz.aircontrol.gestures.Roi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -173,12 +172,10 @@ class AirService : Service() {
       face?.initError?.let { Bus.lastAction.value = it }
     }
     cam = CamController(this).apply {
-      window = { hand?.window() ?: Roi.FULL }
-      onFrame = { bmp, ts, roi -> hand?.send(bmp, ts, roi); tickFps() }
-      if (s.faceOn) onFull = { bmp, ts -> face?.send(bmp, ts) }
+      onFrame = { bmp, ts -> hand?.send(bmp, ts); face?.send(bmp, ts); tickFps() }
       onError = { msg -> Bus.camState.value = "error"; Bus.lastAction.value = msg; handler.postDelayed({ if (cameraOn && Bus.camState.value == "error") { stopCamera(); startCamera() } }, 4000) }
       minGapMs = 20
-      start(1280, 960, false, Bus.debugOpen.value)
+      start(640, 480, false, Bus.debugOpen.value)
     }
     cam?.setPreview(Bus.previewProvider.value)
     cameraOn = true; camKey = camKey(s)

@@ -14,16 +14,13 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private var mode: Pose? = null; private var modeSince = 0L
   private var candidate: Pose? = null; private var candSince = 0L; private var candCount = 0
   private var size = 0f
-  /** 1 for a near hand, smaller for a distant one: shrinks the thresholds that are in frame units. */
-  private val far get() = (size / 0.1f).coerceIn(0.4f, 1f)
   private var ready = false; private var restSince = -1L
   private var lastSwipe: Dir? = null; private var lastSwipeT = Long.MIN_VALUE / 2
   private var lastCommand = Long.MIN_VALUE / 2
-  private var stillSince = -1L; private var restedSinceSwipe = false
+  private var fired = false
   /** When and where an open hand was last clearly seen; a fist has to come out of it. */
   private var armT = Long.MIN_VALUE / 2; private var armX = 0f; private var armY = 0f; private var armSize = 0f
-  private var spent: Pose? = null; private var spentT = Long.MIN_VALUE / 2
-  private var fired = false
+  private var stillSince = -1L; private var restedSinceSwipe = false
   private var pinching = false; private var contactCount = 0; private var openCount = 0; private var releasedAt = Long.MIN_VALUE / 2
   private val ptr = PointerEngine(cfg)
   var lastPose: Pose? = null; private set
@@ -55,25 +52,24 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
         mode == Pose.OPEN && raw == Pose.OTHER -> t - candSince >= 200
         mode == Pose.OPEN -> candCount >= 3
         mode == Pose.INDEX && raw == Pose.OTHER -> t - candSince >= 150
-        // A very small hand is read less surely: ask for one more frame before changing.
-        else -> candCount >= if (size < 0.06f) 3 else 2
+        else -> candCount >= 2
       }
       if (enough) switchMode(raw, t, out)
     }
     val m = mode ?: return out
-    if (m == Pose.OPEN && raw == Pose.OPEN && t - modeSince >= 130) { armT = t; armX = px * f.aspect; armY = py; armSize = size }
     lastPose = m
     val settling = candidate != null
     val speed = speed(t)
-    val still = speed < maxOf(0.25f * far, 1.4f * size)
-    if (m == Pose.OPEN && speed < maxOf(0.14f * far, 0.8f * size)) {
+    val still = speed < maxOf(0.25f, 1.4f * size)
+    if (m == Pose.OPEN && raw == Pose.OPEN && t - modeSince >= 130) { armT = t; armX = px * f.aspect; armY = py; armSize = size }
+    if (m == Pose.OPEN && speed < maxOf(0.14f, 0.8f * size)) {
       if (stillSince < 0) stillSince = t
       if (t - stillSince >= cfg.reverseRestMs) restedSinceSwipe = true
     } else stillSince = -1
 
     when (m) {
       Pose.INDEX -> if (cfg.pointer) cursor(t, f, contact, settling, out)
-      Pose.TWO -> if (!settling) out.addAll(ptr.scroll(t, py, cfg.scrollStep * far))
+      Pose.TWO -> if (!settling) out.addAll(ptr.scroll(t, py))
       Pose.PINCH, Pose.PINCH_MIDDLE, Pose.PINCH_RING, Pose.PINCH_PINKY ->
         if (!settling && !fired && still && t - modeSince >= cfg.touchMs && t - lastCommand >= cfg.cooldownMs) {
           out.add(Ev.Touch(m)); fired = true; lastCommand = t
@@ -141,11 +137,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     if (ptr.visible) out.add(Ev.PointerEnd)
     ptr.release()
     pinching = false; contactCount = 0; openCount = 0
-    if (fired) { spent = mode; spentT = candSince }
-    // A held or touching gesture that only flickered away has already done its job.
-    fired = to == spent && candSince - spentT < cfg.refireMs
-    holdProgress = 0f
-    ready = false; restSince = -1; stillSince = -1
+    fired = false; holdProgress = 0f
+    ready = false; restSince = -1
     mode = to; modeSince = candSince
     candidate = null; candCount = 0
   }
@@ -174,7 +167,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       val x = (f.lm[8].x + f.lm[7].x) / 2 * f.aspect
       val y = (f.lm[8].y + f.lm[7].y) / 2
       // As the thumb closes in, slow down so the click lands where it was aimed.
-      val precision = ((HandMath.pinchDist(f) - cfg.clickClose) / (0.5f - cfg.clickClose)).coerceIn(0.6f, 1f)
+      val precision = ((HandMath.pinchDist(f) - cfg.clickClose) / (0.6f - cfg.clickClose)).coerceIn(0.35f, 1f)
       out.addAll(ptr.move(t, x, y, size, if (f.captured >= 0) f.captured else t, precision))
     }
   }
@@ -183,13 +176,13 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     val cur = hist.lastOrNull() ?: return
     if (!ready) {
       // Ready position: the hand has to be (nearly) still before a movement counts.
-      if (speed < maxOf(0.14f * far, 0.8f * size)) {
+      if (speed < maxOf(0.14f, 0.8f * size)) {
         if (restSince < 0) restSince = t
         if (t - restSince >= cfg.restMs && t - lastCommand >= cfg.cooldownMs) { ready = true; hist.clear(); hist.addLast(cur) }
       } else restSince = -1
       return
     }
-    val need = (cfg.swipeSize * size).coerceIn(cfg.swipeMin * far, cfg.swipeMax)
+    val need = (cfg.swipeSize * size).coerceIn(cfg.swipeMin, cfg.swipeMax)
     for (i in 0 until hist.size - 1) {
       val s = hist[i]
       val dt = (t - s.t) / 1000f
@@ -197,7 +190,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       val dx = cur.x - s.x; val dy = cur.y - s.y
       val ax = abs(dx); val ay = abs(dy)
       val major = maxOf(ax, ay)
-      if (major < need || major / dt < maxOf(0.22f * far, need * 1.8f)) continue
+      if (major < need || major / dt < maxOf(0.22f, need * 1.8f)) continue
       var path = 0f
       for (j in i until hist.size - 1) path += hypot(hist[j + 1].x - hist[j].x, hist[j + 1].y - hist[j].y)
       if (hypot(dx, dy) < path * cfg.straight) continue
@@ -221,7 +214,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private fun softReset() {
     hist.clear(); ptr.release()
     mode = null; candidate = null; candCount = 0; size = 0f
-    armT = Long.MIN_VALUE / 2
+    armT = Long.MIN_VALUE / 2; stillSince = -1
     ready = false; restSince = -1; fired = false; holdProgress = 0f
     pinching = false; contactCount = 0; openCount = 0
     lastSeen = -1; lastPose = null

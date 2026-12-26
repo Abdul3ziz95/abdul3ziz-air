@@ -224,86 +224,19 @@ class EngineTest {
     assertEquals(2, n)
   }
 
-  @Test fun veryDistantHandStillSwipes() {
-    assertEquals(listOf(Dir.RIGHT), Rig().hold(300, s = 0.03f).move(0.05f, 0f, s = 0.03f).hold(300, s = 0.03f).swipes())
-  }
-  @Test fun veryDistantStillHandDoesNothing() {
-    val r = Rig().hold(1500, s = 0.03f)
-    assertTrue(r.swipes().isEmpty())
-  }
-  @Test fun nearHandUsesTheWholeFrame() {
-    val t = RoiTracker(); t.found(0, 0.5f, 0.5f, 0.2f)
-    assertEquals(Roi.FULL, t.next())
-  }
-  @Test fun distantHandIsMagnifiedAndTheWindowHoldsStill() {
-    val t = RoiTracker(); t.found(0, 0.5f, 0.5f, 0.07f)
-    val w = t.next()
-    assertEquals(0.35f, w.s, 0.001f)
-    t.found(30, 0.52f, 0.51f, 0.072f)
-    assertEquals(w, t.next())
-    t.found(60, 0.65f, 0.5f, 0.07f)
-    assertTrue(t.next().left > w.left)
-  }
-  @Test fun searchStartsAgainOnlyAfterTheHandIsGoneForAWhile() {
-    val t = RoiTracker(); repeat(RoiTracker.CONFIRM) { t.found(0, 0.5f, 0.5f, 0.07f) }
-    val w = t.next()
-    t.missed(100, w); assertEquals(w, t.next())
-    t.missed(600, Roi.FULL); assertEquals(w, t.next())
-    t.missed(600, w)
-    repeat(RoiTracker.PATIENCE) { assertEquals(Roi.FULL, t.next()) }
-    assertTrue((0..1).any { t.next().s < 1f })
-  }
-  @Test fun windowsStayInsideTheFrame() {
-    val t = RoiTracker(); t.found(0, 0.02f, 0.99f, 0.02f)
-    val w = t.next()
-    assertTrue(w.left >= 0f && w.top >= 0f && w.left + w.s <= 1.0001f && w.top + w.s <= 1.0001f)
-  }
-
-  @Test fun swipingBackAfterAShortRestIsANewCommand() {
-    assertEquals(listOf(Dir.UP, Dir.DOWN), Rig().hold(300).move(0f, -0.3f).hold(350).move(0f, 0.3f).hold(300).swipes())
-  }
-  @Test fun alternatingSwipesEachCountOnce() {
-    val r = Rig().hold(300).move(0f, -0.3f).hold(350).move(0f, 0.3f).hold(350).move(0f, -0.3f).hold(300)
-    assertEquals(listOf(Dir.UP, Dir.DOWN, Dir.UP), r.swipes())
-  }
-  @Test fun aFlickeringFistActsOnce() {
-    val r = Rig().hold(400).hold(800, "fist").hold(100).hold(800, "fist")
-    assertEquals(1, r.out.filterIsInstance<Ev.Hold>().size)
-  }
-  @Test fun aFistMadeAgainActsAgain() {
-    val r = Rig().hold(400).hold(800, "fist").hold(600).hold(800, "fist")
-    assertEquals(2, r.out.filterIsInstance<Ev.Hold>().size)
-  }
-
   private fun Rig.fists() = out.count { it is Ev.Hold && it.p == Pose.FIST }
   @Test fun aFistThatWasNeverOpenDoesNothing() {
-    for (size in floatArrayOf(0.05f, 0.2f, 0.4f)) assertEquals(0, Rig().hold(5000, "fist", size).fists())
+    for (size in floatArrayOf(0.07f, 0.2f, 0.4f)) assertEquals(0, Rig().hold(5000, "fist", size).fists())
   }
-  @Test fun closingTheHandActsAtAnyDistance() {
-    for (size in floatArrayOf(0.05f, 0.2f, 0.4f)) assertEquals(1, Rig().hold(500, s = size).hold(1500, "fist", size).fists())
+  @Test fun closingTheOpenHandTakesOneScreenshot() {
+    assertEquals(1, Rig().hold(500).hold(3000, "fist").fists())
   }
   @Test fun aFistAfterTheHandLeftDoesNothing() {
     val r = Rig().hold(500)
     repeat(20) { r.out.addAll(r.e.update(r.t, null)); r.t += 33 }
     assertEquals(0, r.hold(3000, "fist").fists())
   }
-  @Test fun aFistSomewhereElseDoesNothing() {
-    val r = Rig().hold(500); r.x = 0.95f; r.y = 0.05f
-    assertEquals(0, r.hold(3000, "fist").fists())
-  }
-  @Test fun flickeringAfterTheScreenshotTakesNoSecondOne() {
-    val r = Rig().hold(500).hold(900, "fist")
-    repeat(10) { r.hold(200, "other").hold(500, "fist") }
-    assertEquals(1, r.fists())
-  }
-  @Test fun aMagnifiedSightingMustRepeatBeforeItCounts() {
-    val t = RoiTracker(); val zoom = Roi.around(0.5f, 0.5f, 0.45f)
-    assertFalse(t.found(0, 0.5f, 0.5f, 0.05f, zoom))
-    assertFalse(t.found(30, 0.5f, 0.5f, 0.05f, t.next()))
-    t.found(60, 0.5f, 0.5f, 0.05f, t.next())
-    assertTrue(t.found(90, 0.5f, 0.5f, 0.05f, t.next()))
-  }
-  @Test fun aNearHandCountsAtOnce() {
-    assertTrue(RoiTracker().found(0, 0.5f, 0.5f, 0.2f))
+  @Test fun swipingBackAfterAShortRestIsANewCommand() {
+    assertEquals(listOf(Dir.UP, Dir.DOWN), Rig().hold(300).move(0f, -0.3f).hold(400).move(0f, 0.3f).hold(300).swipes())
   }
 }
