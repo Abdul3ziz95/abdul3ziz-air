@@ -19,6 +19,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private var ready = false; private var restSince = -1L
   private var lastSwipe: Dir? = null; private var lastSwipeT = Long.MIN_VALUE / 2
   private var lastCommand = Long.MIN_VALUE / 2
+  private var stillSince = -1L; private var restedSinceSwipe = false
+  private var spent: Pose? = null; private var spentT = Long.MIN_VALUE / 2
   private var fired = false
   private var pinching = false; private var contactCount = 0; private var openCount = 0; private var releasedAt = Long.MIN_VALUE / 2
   private val ptr = PointerEngine(cfg)
@@ -61,6 +63,10 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     val settling = candidate != null
     val speed = speed(t)
     val still = speed < maxOf(0.25f * far, 1.4f * size)
+    if (m == Pose.OPEN && speed < maxOf(0.14f * far, 0.8f * size)) {
+      if (stillSince < 0) stillSince = t
+      if (t - stillSince >= cfg.reverseRestMs) restedSinceSwipe = true
+    } else stillSince = -1
 
     when (m) {
       Pose.INDEX -> if (cfg.pointer) cursor(t, f, contact, settling, out)
@@ -126,8 +132,11 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     if (ptr.visible) out.add(Ev.PointerEnd)
     ptr.release()
     pinching = false; contactCount = 0; openCount = 0
-    fired = false; holdProgress = 0f
-    ready = false; restSince = -1
+    if (fired) { spent = mode; spentT = candSince }
+    // A held or touching gesture that only flickered away has already done its job.
+    fired = to == spent && candSince - spentT < cfg.refireMs
+    holdProgress = 0f
+    ready = false; restSince = -1; stillSince = -1
     mode = to; modeSince = candSince
     candidate = null; candCount = 0
   }
@@ -156,7 +165,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       val x = (f.lm[8].x + f.lm[7].x) / 2 * f.aspect
       val y = (f.lm[8].y + f.lm[7].y) / 2
       // As the thumb closes in, slow down so the click lands where it was aimed.
-      val precision = ((HandMath.pinchDist(f) - cfg.clickClose) / (0.6f - cfg.clickClose)).coerceIn(0.35f, 1f)
+      val precision = ((HandMath.pinchDist(f) - cfg.clickClose) / (0.5f - cfg.clickClose)).coerceIn(0.6f, 1f)
       out.addAll(ptr.move(t, x, y, size, if (f.captured >= 0) f.captured else t, precision))
     }
   }
@@ -191,8 +200,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       val d = if (ax > ay) { if (dx > 0) Dir.RIGHT else Dir.LEFT } else { if (dy > 0) Dir.DOWN else Dir.UP }
       ready = false; restSince = -1
       // The hand coming back is not a command.
-      if (lastSwipe == opposite(d) && t - lastSwipeT < cfg.oppSuppressMs) return
-      lastSwipe = d; lastSwipeT = t; lastCommand = t
+      if (lastSwipe == opposite(d) && !restedSinceSwipe && t - lastSwipeT < cfg.oppSuppressMs) return
+      lastSwipe = d; lastSwipeT = t; lastCommand = t; restedSinceSwipe = false; stillSince = -1
       out.add(Ev.Swipe(d))
       return
     }

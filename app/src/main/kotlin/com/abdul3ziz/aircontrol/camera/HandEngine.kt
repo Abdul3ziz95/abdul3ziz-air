@@ -21,6 +21,7 @@ class HandEngine(private val ctx: Context, private val onError: (String) -> Unit
   @Volatile private var closed = false
   private var failed = false
   private val tracker = RoiTracker()
+  private var hitRoi: Roi? = null
   /** Which window each frame still being analysed was cut from. */
   private val sent = java.util.concurrent.ConcurrentSkipListMap<Long, Roi>()
 
@@ -49,7 +50,15 @@ class HandEngine(private val ctx: Context, private val onError: (String) -> Unit
     sent.headMap(ts, true).clear()
     val now = SystemClock.uptimeMillis()
     val l = r.landmarks().firstOrNull()
-    if (l == null || l.size < 21) { tracker.missed(now, roi); onResult(null); return }
+    if (l == null || l.size < 21) {
+      tracker.missed(now, roi)
+      // The first picture after the window moved often shows nothing: that is not a lost hand.
+      val moved = hitRoi != null && roi != hitRoi
+      hitRoi = null
+      if (!moved) onResult(null)
+      return
+    }
+    hitRoi = roi
     val side = r.handedness().firstOrNull()?.firstOrNull()
     // This model version labels an unmirrored picture with the person's own hands, which is what
     // ImageAnalysis delivers (google-ai-edge/mediapipe issue 6376).

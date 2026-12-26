@@ -27,7 +27,7 @@ class PointerEngine(private val cfg: GestureConfig) {
       val dx = fx - lastX; val dy = fy - lastY
       val speed = hypot(dx, dy) / size / ((shot - lastT) / 1000f)
       // Nearly still: damp the tremor. Fast: travel further.
-      val gain = precision * (speed / cfg.stillSpeed).coerceAtMost(1f) * (0.75f + 0.35f * speed).coerceAtMost(1.9f)
+      val gain = precision * (speed / cfg.stillSpeed).coerceAtMost(1f) * (0.9f + 0.35f * speed).coerceAtMost(2f)
       cx = (cx + dx * gain / (size * cfg.reachX).coerceIn(0.06f, 0.4f)).coerceIn(0f, 1f)
       cy = (cy + dy * gain / (size * cfg.reachY).coerceIn(0.08f, 0.5f)).coerceIn(0f, 1f)
     }

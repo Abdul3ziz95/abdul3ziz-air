@@ -257,4 +257,20 @@ class EngineTest {
     val w = t.next()
     assertTrue(w.left >= 0f && w.top >= 0f && w.left + w.s <= 1.0001f && w.top + w.s <= 1.0001f)
   }
+
+  @Test fun swipingBackAfterAShortRestIsANewCommand() {
+    assertEquals(listOf(Dir.UP, Dir.DOWN), Rig().hold(300).move(0f, -0.3f).hold(350).move(0f, 0.3f).hold(300).swipes())
+  }
+  @Test fun alternatingSwipesEachCountOnce() {
+    val r = Rig().hold(300).move(0f, -0.3f).hold(350).move(0f, 0.3f).hold(350).move(0f, -0.3f).hold(300)
+    assertEquals(listOf(Dir.UP, Dir.DOWN, Dir.UP), r.swipes())
+  }
+  @Test fun aFlickeringFistActsOnce() {
+    val r = Rig().hold(800, "fist").hold(100).hold(800, "fist")
+    assertEquals(1, r.out.filterIsInstance<Ev.Hold>().size)
+  }
+  @Test fun aFistMadeAgainActsAgain() {
+    val r = Rig().hold(800, "fist").hold(600).hold(800, "fist")
+    assertEquals(2, r.out.filterIsInstance<Ev.Hold>().size)
+  }
 }

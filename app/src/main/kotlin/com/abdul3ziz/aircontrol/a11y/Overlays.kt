@@ -133,7 +133,7 @@ class CursorView(ctx: Context, private val screen: () -> Pair<Int, Int>) : View(
     val (sw, sh) = screen()
     // Glide between camera results, which arrive slower than the screen refreshes.
     val time = SystemClock.uptimeMillis()
-    val step = if (drawX < 0f) 1f else 1f - kotlin.math.exp(-(time - drawT).coerceIn(0, 100) / 30f)
+    val step = if (drawX < 0f) 1f else 1f - kotlin.math.exp(-(time - drawT).coerceIn(0, 100) / 20f)
     if (drawX < 0f) { drawX = p.first; drawY = p.second } else { drawX += (p.first - drawX) * step; drawY += (p.second - drawY) * step }
     drawT = time
     if (abs(p.first - drawX) + abs(p.second - drawY) > 0.001f) postInvalidateOnAnimation()

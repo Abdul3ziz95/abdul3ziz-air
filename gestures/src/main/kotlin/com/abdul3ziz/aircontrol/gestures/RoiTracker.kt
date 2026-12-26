@@ -37,7 +37,7 @@ class RoiTracker(private val holdMs: Long = 450) {
     val fullFrom = if (cur?.s == 1f) 0.7f else 0.85f
     if (want > fullFrom) want = 1f
     if (cur != null) {
-      val zoomFits = if (want == 1f) cur.s == 1f else want / cur.s in 0.75f..1.3f
+      val zoomFits = if (want == 1f) cur.s == 1f else want / cur.s in 0.65f..1.5f
       val m = cur.s * EDGE
       val inside = (cur.left <= 0f || x > cur.left + m) && (cur.left + cur.s >= 1f || x < cur.left + cur.s - m) &&
         (cur.top <= 0f || y > cur.top + m) && (cur.top + cur.s >= 1f || y < cur.top + cur.s - m)
