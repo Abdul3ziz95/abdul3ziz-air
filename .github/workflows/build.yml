@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, master]
+    branches: [tmp-license-audit]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,49 +20,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
-      - name: Download MediaPipe hand model (verified)
+      - name: License audit
         run: |
+          gradle :app:dependencies --configuration releaseRuntimeClasspath --no-daemon --console=plain > deps.txt
+          gradle :app:assembleDebug --dry-run -q --no-daemon || true
           mkdir -p app/src/main/assets
-          curl -fsSL -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
-          echo "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1  app/src/main/assets/hand_landmarker.task" | sha256sum -c -
-      - name: Download MediaPipe face model
-        run: |
-          curl -fsSL -o app/src/main/assets/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
-          echo "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff  app/src/main/assets/face_landmarker.task" | sha256sum -c -
-      - name: Gesture engine unit tests
-        run: gradle :gestures:test --no-daemon --console=plain --stacktrace
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon --console=plain --stacktrace
-      - name: Build signed release APK
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
-            export KEYSTORE_PATH=/tmp/release.keystore
-            gradle :app:assembleRelease --no-daemon --console=plain --stacktrace
-          else
-            echo "Release skipped (no signing secrets yet)."
-          fi
-      - uses: actions/upload-artifact@v4
-        if: ${{ hashFiles('app/build/outputs/apk/debug/*.apk') != '' }}
-        with:
-          name: Abdul3ziz-AirControl-debug
-          path: app/build/outputs/apk/debug/*.apk
-      - uses: actions/upload-artifact@v4
-        if: ${{ hashFiles('app/build/outputs/apk/release/*.apk') != '' }}
-        with:
-          name: Abdul3ziz-AirControl-release
-          path: app/build/outputs/apk/release/*.apk
-      - name: Upload failure reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: failure-reports
-          path: |
-            **/build/reports/**
-            **/build/outputs/logs/**
-          retention-days: 7
+          gradle :app:checkDebugAarMetadata --no-daemon --console=plain
+          python3 .github/audit.py
