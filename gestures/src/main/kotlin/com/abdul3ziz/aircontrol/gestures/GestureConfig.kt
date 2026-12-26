@@ -6,7 +6,7 @@ data class GestureConfig(
   val swipeMaxMs: Long = 450, val axisDom: Float = 1.6f, val straight: Float = 0.8f,
   val restMs: Long = 70, val cooldownMs: Long = 180, val oppSuppressMs: Long = 700,
   /** Resting this long after a swipe makes a swipe the other way a new command, not the hand returning. */
-  val reverseRestMs: Long = 200,
+  val reverseRestMs: Long = 120,
   /** The same hold or touch coming back this soon is one flickering gesture, not a second one. */
   val refireMs: Long = 350,
   val holdMs: Long = 380, val thumbMs: Long = 300, val touchMs: Long = 50, val lostToleranceMs: Long = 220,
