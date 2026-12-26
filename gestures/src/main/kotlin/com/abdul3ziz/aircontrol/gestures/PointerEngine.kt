@@ -19,14 +19,17 @@ class PointerEngine(private val cfg: GestureConfig) {
    * camera time of the picture and [precision] below 1 slows the cursor while a click is being made.
    */
   fun move(t: Long, x: Float, y: Float, size: Float, shot: Long = t, precision: Float = 1f): List<Ev> {
-    val (fx, fy) = filt.f(x, y, shot)
+    // A distant hand moves little in the picture; filter it on the same footing as a near one.
+    val k = (size / 0.12f).coerceIn(0.35f, 1f)
+    val (sx, sy) = filt.f(x / k, y / k, shot)
+    val fx = sx * k; val fy = sy * k
     if (lastT >= 0 && shot > lastT) {
       val dx = fx - lastX; val dy = fy - lastY
       val speed = hypot(dx, dy) / size / ((shot - lastT) / 1000f)
       // Nearly still: damp the tremor. Fast: travel further.
       val gain = precision * (speed / cfg.stillSpeed).coerceAtMost(1f) * (0.75f + 0.35f * speed).coerceAtMost(1.9f)
-      cx = (cx + dx * gain / (size * cfg.reachX).coerceIn(0.12f, 0.4f)).coerceIn(0f, 1f)
-      cy = (cy + dy * gain / (size * cfg.reachY).coerceIn(0.16f, 0.5f)).coerceIn(0f, 1f)
+      cx = (cx + dx * gain / (size * cfg.reachX).coerceIn(0.06f, 0.4f)).coerceIn(0f, 1f)
+      cy = (cy + dy * gain / (size * cfg.reachY).coerceIn(0.08f, 0.5f)).coerceIn(0f, 1f)
     }
     lastX = fx; lastY = fy; lastT = shot; shown = true
     hist.addLast(Triple(t, cx, cy)); while (hist.isNotEmpty() && t - hist.first().first > 400) hist.removeFirst()
@@ -42,10 +45,10 @@ class PointerEngine(private val cfg: GestureConfig) {
   fun pin(x: Float, y: Float) { cx = x; cy = y; hist.clear(); filt.reset(); lastT = -1 }
   fun current(): Ev = Ev.Pointer(cx, cy)
   val visible get() = shown
-  fun scroll(t: Long, py: Float): List<Ev> {
+  fun scroll(t: Long, py: Float, step: Float = cfg.scrollStep): List<Ev> {
     if (anchorY < 0) { anchorY = py; return emptyList() }
     val dy = py - anchorY
-    if (abs(dy) >= cfg.scrollStep) {
+    if (abs(dy) >= step) {
       val dir = if (dy > 0) 1 else -1
       val opp = lastDir != 0 && dir != lastDir && t - lastScrollT < cfg.scrollOppMs
       anchorY = py

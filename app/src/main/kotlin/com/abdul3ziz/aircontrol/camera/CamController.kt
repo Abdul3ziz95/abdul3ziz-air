@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import java.util.concurrent.Executors
+import com.abdul3ziz.aircontrol.gestures.Roi
 
 class CamController(private val ctx: Context) : LifecycleOwner {
   private val reg = LifecycleRegistry(this)
@@ -33,13 +34,21 @@ class CamController(private val ctx: Context) : LifecycleOwner {
   private var camera: androidx.camera.core.Camera? = null
   private var lightT = 0L
   private var boosted = false
-  var onFrame: ((Bitmap, Long) -> Unit)? = null
+  /** Receives the part of the picture chosen by [window], upright. */
+  var onFrame: ((Bitmap, Long, Roi) -> Unit)? = null
+  /** Receives the whole picture, for the face, at most [faceGapMs] apart. */
+  var onFull: ((Bitmap, Long) -> Unit)? = null
+  var window: () -> Roi = { Roi.FULL }
+  private val faceGapMs = 120L
+  private var fullT = 0L
   var onError: ((String) -> Unit)? = null
   var minGapMs = 33L
   private var lastT = 0L
   @Volatile private var stopped = false
   private var buf: Bitmap? = null
-  private var rotBuf: Bitmap? = null
+  private var outBuf: Bitmap? = null
+  private var fullBuf: Bitmap? = null
+  private val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
   private val mat = Matrix()
   fun start(w: Int, h: Int, lowLight: Boolean, withPreview: Boolean) {
     reg.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
@@ -69,9 +78,20 @@ class CamController(private val ctx: Context) : LifecycleOwner {
           lastT = now
           val bmp = toBitmap(img)
           val rot = img.imageInfo.rotationDegrees
-          val out = if (rot != 0) rotate(bmp, rot) else bmp
-          onFrame?.invoke(out, img.imageInfo.timestamp / 1000000L)
-          if (now - lightT >= 1500) { lightT = now; adaptExposure(out) }
+          val ts = img.imageInfo.timestamp / 1000000L
+          val roi = window()
+          val dst = outBuf.sized(bmp, rot).also { outBuf = it }
+          render(bmp, rot, roi, dst)
+          onFrame?.invoke(dst, ts, roi)
+          val face = onFull
+          if (face != null && now - fullT >= faceGapMs) {
+            fullT = now
+            val full = fullBuf.sized(bmp, rot).also { fullBuf = it }
+            render(bmp, rot, Roi.FULL, full)
+            face(full, ts)
+          }
+          // Judge the light where the hand is being looked at.
+          if (now - lightT >= 1500) { lightT = now; adaptExposure(dst) }
         }
       } catch (_: Exception) {} finally { img.close() }
     }
@@ -109,7 +129,7 @@ class CamController(private val ctx: Context) : LifecycleOwner {
     // Wait for the frame in flight before the detector is closed.
     runCatching { exec.shutdown(); exec.awaitTermination(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
     analysis = null; preview = null; provider = null; camera = null
-    buf = null; rotBuf = null
+    buf = null; outBuf = null; fullBuf = null
   }
   private fun toBitmap(img: ImageProxy): Bitmap {
     val w = img.width; val h = img.height
@@ -127,20 +147,26 @@ class CamController(private val ctx: Context) : LifecycleOwner {
     }
     return bmp
   }
-  private fun rotate(src: Bitmap, deg: Int): Bitmap {
+  /** The model's picture stays 640 on its long side whatever the camera delivers. */
+  private fun Bitmap?.sized(src: Bitmap, deg: Int): Bitmap {
+    val w = if (deg == 90 || deg == 270) src.height else src.width
+    val h = if (deg == 90 || deg == 270) src.width else src.height
+    val scale = minOf(1f, 640f / maxOf(w, h))
+    val ow = (w * scale).toInt(); val oh = (h * scale).toInt()
+    return if (this != null && width == ow && height == oh) this else Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888)
+  }
+  /** Turns [src] upright and draws its [roi] part over all of [dst]. */
+  private fun render(src: Bitmap, deg: Int, roi: Roi, dst: Bitmap) {
     mat.reset(); mat.postRotate(deg.toFloat())
     val w = if (deg == 90 || deg == 270) src.height else src.width
     val h = if (deg == 90 || deg == 270) src.width else src.height
-    var dst = rotBuf
-    if (dst == null || dst.width != w || dst.height != h) { dst = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); rotBuf = dst }
     when (deg) {
       90 -> mat.postTranslate(src.height.toFloat(), 0f)
       180 -> mat.postTranslate(src.width.toFloat(), src.height.toFloat())
       270 -> mat.postTranslate(0f, src.width.toFloat())
     }
-    val c = android.graphics.Canvas(dst)
-    c.drawColor(android.graphics.Color.BLACK)
-    c.drawBitmap(src, mat, null)
-    return dst
+    mat.postTranslate(-roi.left * w, -roi.top * h)
+    mat.postScale(dst.width / (roi.s * w), dst.height / (roi.s * h))
+    android.graphics.Canvas(dst).drawBitmap(src, mat, paint)
   }
 }

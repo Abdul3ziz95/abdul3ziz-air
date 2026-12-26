@@ -223,4 +223,38 @@ class EngineTest {
     for (i in 53..60) if (m.update(i * 100L, 0.8f)) n++
     assertEquals(2, n)
   }
+
+  @Test fun veryDistantHandStillSwipes() {
+    assertEquals(listOf(Dir.RIGHT), Rig().hold(300, s = 0.03f).move(0.05f, 0f, s = 0.03f).hold(300, s = 0.03f).swipes())
+  }
+  @Test fun veryDistantStillHandDoesNothing() {
+    val r = Rig().hold(1500, s = 0.03f)
+    assertTrue(r.swipes().isEmpty())
+  }
+  @Test fun nearHandUsesTheWholeFrame() {
+    val t = RoiTracker(); t.found(0, 0.5f, 0.5f, 0.2f)
+    assertEquals(Roi.FULL, t.next())
+  }
+  @Test fun distantHandIsMagnifiedAndTheWindowHoldsStill() {
+    val t = RoiTracker(); t.found(0, 0.5f, 0.5f, 0.07f)
+    val w = t.next()
+    assertEquals(0.35f, w.s, 0.001f)
+    t.found(30, 0.52f, 0.51f, 0.072f)
+    assertEquals(w, t.next())
+    t.found(60, 0.65f, 0.5f, 0.07f)
+    assertTrue(t.next().left > w.left)
+  }
+  @Test fun searchStartsAgainOnlyAfterTheHandIsGoneForAWhile() {
+    val t = RoiTracker(); t.found(0, 0.5f, 0.5f, 0.07f)
+    val w = t.next()
+    t.missed(100, w); assertEquals(w, t.next())
+    t.missed(600, Roi.FULL); assertEquals(w, t.next())
+    t.missed(600, w); assertEquals(Roi.FULL, t.next())
+    assertTrue(t.next().s < 1f)
+  }
+  @Test fun windowsStayInsideTheFrame() {
+    val t = RoiTracker(); t.found(0, 0.02f, 0.99f, 0.02f)
+    val w = t.next()
+    assertTrue(w.left >= 0f && w.top >= 0f && w.left + w.s <= 1.0001f && w.top + w.s <= 1.0001f)
+  }
 }

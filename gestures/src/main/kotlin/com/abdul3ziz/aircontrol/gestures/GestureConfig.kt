@@ -9,7 +9,7 @@ data class GestureConfig(
   val pinchClose: Float = 0.32f, val pinchOpen: Float = 0.48f,
   val clickClose: Float = 0.38f, val clickOpen: Float = 0.52f,
   val idleAfterMs: Long = 3000, val activeFps: Int = 30, val idleFps: Int = 15,
-  val handMin: Float = 0.03f, val handMax: Float = 1.2f,
+  val handMin: Float = 0.012f, val handMax: Float = 1.2f,
   val scrollStep: Float = 0.07f, val scrollOppMs: Long = 500,
   val cursorMc: Float = 1.4f, val cursorBeta: Float = 12f,
   /** Fingertip travel, in hand sizes, that crosses the screen at a calm speed. */

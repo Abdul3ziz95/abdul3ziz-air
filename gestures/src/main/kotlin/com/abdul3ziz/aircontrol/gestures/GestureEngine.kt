@@ -14,6 +14,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
   private var mode: Pose? = null; private var modeSince = 0L
   private var candidate: Pose? = null; private var candSince = 0L; private var candCount = 0
   private var size = 0f
+  /** 1 for a near hand, smaller for a distant one: shrinks the thresholds that are in frame units. */
+  private val far get() = (size / 0.1f).coerceIn(0.4f, 1f)
   private var ready = false; private var restSince = -1L
   private var lastSwipe: Dir? = null; private var lastSwipeT = Long.MIN_VALUE / 2
   private var lastCommand = Long.MIN_VALUE / 2
@@ -49,7 +51,8 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
         mode == Pose.OPEN && raw == Pose.OTHER -> t - candSince >= 200
         mode == Pose.OPEN -> candCount >= 3
         mode == Pose.INDEX && raw == Pose.OTHER -> t - candSince >= 150
-        else -> candCount >= 2
+        // A very small hand is read less surely: ask for one more frame before changing.
+        else -> candCount >= if (size < 0.06f) 3 else 2
       }
       if (enough) switchMode(raw, t, out)
     }
@@ -57,11 +60,11 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     lastPose = m
     val settling = candidate != null
     val speed = speed(t)
-    val still = speed < maxOf(0.25f, 1.4f * size)
+    val still = speed < maxOf(0.25f * far, 1.4f * size)
 
     when (m) {
       Pose.INDEX -> if (cfg.pointer) cursor(t, f, contact, settling, out)
-      Pose.TWO -> if (!settling) out.addAll(ptr.scroll(t, py))
+      Pose.TWO -> if (!settling) out.addAll(ptr.scroll(t, py, cfg.scrollStep * far))
       Pose.PINCH, Pose.PINCH_MIDDLE, Pose.PINCH_RING, Pose.PINCH_PINKY ->
         if (!settling && !fired && still && t - modeSince >= cfg.touchMs && t - lastCommand >= cfg.cooldownMs) {
           out.add(Ev.Touch(m)); fired = true; lastCommand = t
@@ -162,13 +165,13 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
     val cur = hist.lastOrNull() ?: return
     if (!ready) {
       // Ready position: the hand has to be (nearly) still before a movement counts.
-      if (speed < maxOf(0.14f, 0.8f * size)) {
+      if (speed < maxOf(0.14f * far, 0.8f * size)) {
         if (restSince < 0) restSince = t
         if (t - restSince >= cfg.restMs && t - lastCommand >= cfg.cooldownMs) { ready = true; hist.clear(); hist.addLast(cur) }
       } else restSince = -1
       return
     }
-    val need = (cfg.swipeSize * size).coerceIn(cfg.swipeMin, cfg.swipeMax)
+    val need = (cfg.swipeSize * size).coerceIn(cfg.swipeMin * far, cfg.swipeMax)
     for (i in 0 until hist.size - 1) {
       val s = hist[i]
       val dt = (t - s.t) / 1000f
@@ -176,7 +179,7 @@ class GestureEngine(val cfg: GestureConfig = GestureConfig()) {
       val dx = cur.x - s.x; val dy = cur.y - s.y
       val ax = abs(dx); val ay = abs(dy)
       val major = maxOf(ax, ay)
-      if (major < need || major / dt < maxOf(0.22f, need * 1.8f)) continue
+      if (major < need || major / dt < maxOf(0.22f * far, need * 1.8f)) continue
       var path = 0f
       for (j in i until hist.size - 1) path += hypot(hist[j + 1].x - hist[j].x, hist[j + 1].y - hist[j].y)
       if (hypot(dx, dy) < path * cfg.straight) continue
