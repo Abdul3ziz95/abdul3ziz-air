@@ -3,6 +3,7 @@ package com.abdul3ziz.aircontrol.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PanTool
@@ -204,6 +205,8 @@ fun SettingsScreen(go: (String) -> Unit) {
     OutlinedButton(onClick = { up { x -> x.copy(tourDone = false) } }, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) { Text(stringResource(R.string.tour_again)) }
     OutlinedButton(onClick = { go("privacy") }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.privacy_title)) }
     OutlinedButton(onClick = { go("about") }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.about_title)) }
+    val context = LocalContext.current
+    OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(SUPPORT_URL))) } }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(R.string.developer_btn)) }
   }
 }
 
@@ -255,7 +258,7 @@ fun PermRow(title: String, why: String, ok: Boolean, onGrant: () -> Unit) {
 private const val SUPPORT_URL = "https://linktr.ee/abdul3ziz95"
 
 @Composable
-fun About() {
+fun About(go: (String) -> Unit) {
   val ctx = LocalContext.current
   val ver = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?" }
   var support by remember { mutableStateOf(false) }
@@ -276,7 +279,10 @@ fun About() {
       Icon(Icons.Filled.Favorite, null)
       Text(stringResource(R.string.support_btn), modifier = Modifier.padding(start = 8.dp))
     }
-    Text(stringResource(R.string.license_body), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
+    OutlinedButton(onClick = { go("licenses") }, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp)) {
+      Icon(Icons.Filled.Description, null)
+      Text(stringResource(R.string.licenses_btn), modifier = Modifier.padding(start = 8.dp))
+    }
     val crash = remember { runCatching { java.io.File(ctx.filesDir, "crash.txt").readText() }.getOrNull() }
     crash?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) } }
   }

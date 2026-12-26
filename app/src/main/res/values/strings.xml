@@ -111,7 +111,6 @@
   <string name="open_settings">فتح الإعدادات</string>
   <string name="about_title">حول التطبيق</string>
   <string name="about_body">تحكم هوائي مستقل بالهاتف باستخدام MediaPipe Hand Landmarker وAccessibilityService. يعمل دون Root ومعالجة محلية بالكامل.</string>
-  <string name="license_body">الكود: MIT. MediaPipe: Apache-2.0. نموذج اليد: Apache-2.0 (Google). استُلهمت بعض أنماط المعمارية من GestureControl (MIT).</string>
   <string name="needs_android11">يتطلب Android 11+</string>
   <string name="bubble_toggle">إظهار/إخفاء الزر</string>
   <string name="notif_stopped">متوقف</string>
@@ -250,4 +249,19 @@
   <string name="follow_us">تابعنا على</string>
   <string name="close">إغلاق</string>
   <string name="face_off_hint">(معطّل، فعّله من الإعدادات)</string>
+  <string name="licenses_btn">تراخيص مفتوحة المصدر</string>
+  <string name="developer_btn">المطور Abdul3ziz95</string>
+  <string name="back">رجوع</string>
+  <string name="licenses_intro">المكتبات والنماذج المستخدمة في التطبيق. اضغط على أي منها لعرض التفاصيل ونص الترخيص الأصلي.</string>
+  <string name="lic_owner">المالك</string>
+  <string name="lic_type">الترخيص</string>
+  <string name="lic_parts">المكونات والإصدارات</string>
+  <string name="lic_copyright">حقوق النشر</string>
+  <string name="lic_source">المصدر الرسمي</string>
+  <string name="lic_text">نص الترخيص الكامل</string>
+  <string name="lic_note">ملاحظة</string>
+  <string name="lic_note_app">ترخيص كود التطبيق نفسه.</string>
+  <string name="lic_note_gc">المشروع يذكر أن بعض أنماط المعمارية مستلهمة منه، ولا يسجّل رابطه ولا صاحب حقوق النشر، لذلك لم يُضافا. النص المعروض هو الشروط القياسية لرخصة MIT.</string>
+  <string name="lic_note_mp">تتضمن المكتبة ملفات أصلية مدمجة، ولا ترفق حزمتها قائمة تراخيص بمكوناتها الداخلية.</string>
+  <string name="lic_note_checker">ملف checker-compat-qual متاح أيضاً برخصة GPL2 مع استثناء Classpath، واختيرت رخصة MIT.</string>
 </resources>

@@ -111,7 +111,6 @@
   <string name="open_settings">Open settings</string>
   <string name="about_title">About</string>
   <string name="about_body">Independent air control using MediaPipe Hand Landmarker and AccessibilityService. No root, fully on-device.</string>
-  <string name="license_body">Code: MIT. MediaPipe: Apache-2.0. Hand model: Apache-2.0 (Google). Some architecture patterns inspired by GestureControl (MIT).</string>
   <string name="needs_android11">Requires Android 11+</string>
   <string name="bubble_toggle">Show/hide button</string>
   <string name="notif_stopped">Stopped</string>
@@ -250,4 +249,19 @@
   <string name="follow_us">Follow us</string>
   <string name="close">Close</string>
   <string name="face_off_hint">(off, enable it in Settings)</string>
+  <string name="licenses_btn">Open source licenses</string>
+  <string name="developer_btn">Developer Abdul3ziz95</string>
+  <string name="back">Back</string>
+  <string name="licenses_intro">Libraries and models used in the app. Tap one to see its details and original license text.</string>
+  <string name="lic_owner">Owner</string>
+  <string name="lic_type">License</string>
+  <string name="lic_parts">Components and versions</string>
+  <string name="lic_copyright">Copyright</string>
+  <string name="lic_source">Official source</string>
+  <string name="lic_text">Full license text</string>
+  <string name="lic_note">Note</string>
+  <string name="lic_note_app">The license of the app\'s own code.</string>
+  <string name="lic_note_gc">The project says some architecture patterns were inspired by it, and records neither its link nor its copyright holder, so neither is added. The text shown is the standard MIT terms.</string>
+  <string name="lic_note_mp">The library ships native binaries, and its package does not include a license list for their internal components.</string>
+  <string name="lic_note_checker">checker-compat-qual is also offered under GPL2 with the Classpath exception; MIT is chosen.</string>
 </resources>

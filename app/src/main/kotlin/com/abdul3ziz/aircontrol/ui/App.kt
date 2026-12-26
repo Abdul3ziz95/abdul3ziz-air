@@ -131,7 +131,8 @@ fun AppHost() {
         "profiles" -> Profiles()
         "settings" -> SettingsScreen(go)
         "privacy" -> Privacy()
-        "about" -> About()
+        "about" -> About(go)
+        "licenses" -> Licenses { screen = if (back.isEmpty()) "about" else back.removeAt(back.lastIndex) }
       }
     }
   }
